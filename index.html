@@ -327,55 +327,15 @@
 </head>
 <body>
 
-<!-- ÉCRAN CODE D'ACCÈS -->
-<div id="lockScreen">
-  <div class="lock-card">
-    <h2>🔐 Route optimizer by Kml</h2>
-    <p>Saisissez votre code d'accès et votre identifiant chauffeur pour ouvrir l'outil.</p>
-    <div id="lockError" class="lock-error"></div>
-    <div style="margin-bottom:10px;">
-      <label>Code d'accès</label>
-      <input type="password" id="accessCodeInput" placeholder="Mot de passe" autocomplete="off" />
-    </div>
-    <div style="margin-bottom:10px;">
-      <label>Votre prénom / indicatif (optionnel)</label>
-      <input type="text" id="driverLabelInput" placeholder="Ex: Chauffeur 04" />
-    </div>
-    <div style="margin-bottom:14px;">
-      <label>Profil chauffeur</label>
-      <select id="lockDriverProfile" onchange="applyDriverProfile(this.value)">
-        <option value="standard">🚚 Standard (90s par point)</option>
-        <option value="confirme">⚡ Chauffeur confirmé (45s par point)</option>
-        <option value="novice">🔰 Novice (120s par point)</option>
-      </select>
-    </div>
-    <button type="button" class="btn btn-primary" onclick="unlockApp()">Déverrouiller</button>
-    <div class="disclaimer-box" style="margin-top:12px;">
-      <strong>⚠️ Avertissement :</strong> Les données, horaires (ETA), distances et ordres de passage affichés sont fournis à titre purement consultatif et ont pour but d'aider à la décision. Cet outil peut comporter des erreurs ou approximations : l'entière responsabilité incombe à l'utilisateur, qui doit faire preuve de bon sens et suivre strictement la réglementation routière en vigueur ainsi que les consignes de sécurité obligatoires.
-    </div>
-
-        <div style="margin-top:8px;">
-      <span class="info-tooltip-wrap" tabindex="0" aria-label="Information sur la collecte de données">
-        <span class="info-badge">i</span>
-        <span>Données d'usage collectées pour amélioration continue</span>
-        <span class="info-tooltip-bubble">
-          Des données techniques et d'usage (ouverture, profil chauffeur, nombre d'arrêts, km totaux, bascules, remarques et type d'appareil) sont enregistrées à des fins d'amélioration continue de l'outil. Aucune photo OCR n'est conservée.
-        </span>
-      </span>
-    </div>
-    <div class="meta-tag" id="lockDeviceInfo"></div>
-  </div>
-</div>
-
 <header>
   <h1>
     <span>🚚 Route optimizer by Kml</span>
     <div class="header-right">
       <span class="badge-count" id="stopCounter">0 / 120</span>
-      <button type="button" class="btn-lock" onclick="lockApp()">🔒</button>
+      
     </div>
   </h1>
-  <p id="headerSub"> « Organisation et Optimisation égale plus vite à la maison. »</p>
+  <p id="headerSub">« Organisation et optimisation égale plus vite à la maison. »</p>
   <p id="headerMeta" style="font-size:0.72rem; color:#93c5fd; margin-top:2px;">Aide à la préparation avant départ • P1: 12h00 &gt; P2: Pro &gt; P3: Km</p>
 </header>
 
@@ -616,7 +576,7 @@
   function applyDriverProfile(profileKey, syncOnlyUi = false) {
     const prof = DRIVER_PROFILES[profileKey] || DRIVER_PROFILES.standard;
     localStorage.setItem('kml_driver_profile', prof.key);
-    const lockSel = document.getElementById('lockDriverProfile');
+    const lockSel = null;
     const paramSel = document.getElementById('driverProfileSelect');
     const svcInput = document.getElementById('serviceSec');
     if (lockSel) lockSel.value = prof.key;
@@ -629,7 +589,7 @@
   }
 
   // URL par défaut du Google Apps Script (peut aussi être collée dans Paramètres)
-  const DEFAULT_TELEMETRY_URL = "";
+  const DEFAULT_TELEMETRY_URL = "https://script.google.com/macros/s/AKfycbxfUAnwZtCSKfzrq10nAfAKiNBXfcShtT_yyrcdlrZQU4oH7ZEQHhVdkS1Lq7yW768s/exec";
 
   let currentType = 'Pro';
   let currentCommit = '12:00';
@@ -695,64 +655,28 @@
     } catch (_) {}
   }
 
-  function unlockApp() {
-    const code = document.getElementById('accessCodeInput').value;
-    const label = document.getElementById('driverLabelInput').value.trim();
-    const errEl = document.getElementById('lockError');
-
-    if (!VALID_CODES.includes(code)) {
-      errEl.textContent = "Code d'accès incorrect.";
-      errEl.style.display = 'block';
-      trackEvent('failed_login', { attempted_code: code });
-      return;
-    }
-
-    errEl.style.display = 'none';
-    localStorage.setItem('kml_auth_code', code);
-    if (label) localStorage.setItem('kml_driver_label', label);
-    const lockProf = document.getElementById('lockDriverProfile');
-    if (lockProf) applyDriverProfile(lockProf.value, false);
-    document.getElementById('lockScreen').style.display = 'none';
-    recordConnection(code, label);
-    updateHeaderAndDeviceInfo();
-    trackEvent('app_open', { total_connections: getConnectionStats().totalConnections, profile_connections: getConnectionStats().profileCount });
-  }
-
-  function lockApp() {
-    localStorage.removeItem('kml_auth_code');
-    document.getElementById('accessCodeInput').value = '';
-    document.getElementById('lockScreen').style.display = 'flex';
-  }
+  function unlockApp() {}
+  function lockApp() {}
 
   function updateHeaderAndDeviceInfo() {
-    const code = localStorage.getItem('kml_auth_code') || '-';
     const label = localStorage.getItem('kml_driver_label') || '';
     const prof = DRIVER_PROFILES[getDriverProfileKey()] || DRIVER_PROFILES.standard;
     const cStats = getConnectionStats();
     document.getElementById('headerMeta').textContent =
-      `Profil: ${prof.label} (${prof.sec}s/pt)${label ? ' • ' + label : ''} • Code: ${code} • Connexions: ${cStats.profileCount}/${cStats.totalConnections}`;
+      `Profil: ${prof.label} (${prof.sec}s/pt)${label ? ' • ' + label : ''} • Connexions: ${cStats.profileCount}/${cStats.totalConnections}`;
     document.getElementById('deviceSummary').textContent =
       `Profil actif : ${prof.label} (${prof.sec}s/pt) • Appareil : ${deviceId} — ${deviceInfo} • Connexions profil: ${cStats.profileCount} • Total: ${cStats.totalConnections}`;
     renderFeedbackHistory();
   }
 
-  // Vérification au chargement
+  // Initialisation directe sans écran de verrouillage
   (function initAuth() {
-    document.getElementById('lockDeviceInfo').textContent = `Poste : ${deviceId} • ${deviceInfo}`;
     document.getElementById('telemetryUrl').value = getTelemetryUrl();
-    const savedDriver = localStorage.getItem('kml_driver_label');
-    if (savedDriver) document.getElementById('driverLabelInput').value = savedDriver;
+    const savedDriver = localStorage.getItem('kml_driver_label') || '';
     applyDriverProfile(getDriverProfileKey(), false);
-
-    const savedCode = localStorage.getItem('kml_auth_code');
-    if (savedCode && VALID_CODES.includes(savedCode)) {
-      document.getElementById('lockScreen').style.display = 'none';
-      recordConnection(savedCode, savedDriver || '');
-      updateHeaderAndDeviceInfo();
-      trackEvent('app_open', { total_connections: getConnectionStats().totalConnections, profile_connections: getConnectionStats().profileCount });
-    } else {
-      updateHeaderAndDeviceInfo();
-    }
+    recordConnection('OPEN', savedDriver);
+    updateHeaderAndDeviceInfo();
+    trackEvent('app_open', { total_connections: getConnectionStats().totalConnections, profile_connections: getConnectionStats().profileCount });
   })();
 
   // =========================================================================
