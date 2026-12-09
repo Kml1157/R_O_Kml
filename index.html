@@ -6,6 +6,8 @@
   <title>Route optimizer by Kml</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
   <style>
     :root {
       --navy: #0f172a;
@@ -260,6 +262,67 @@
       color: var(--blue);
     }
 
+  
+    .disclaimer-box {
+      background: #fff7ed;
+      border: 1px solid #fdba74;
+      border-left: 4px solid var(--accent);
+      color: #7c2d12;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.78rem;
+      line-height: 1.45;
+    }
+    .disclaimer-box strong {
+      color: #9a3412;
+    }
+
+  
+    .info-tooltip-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      cursor: help;
+      user-select: none;
+    }
+    .info-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      color: var(--navy);
+      font-size: 0.68rem;
+      font-weight: 800;
+    }
+    .info-tooltip-bubble {
+      display: none;
+      position: absolute;
+      bottom: calc(100% + 6px);
+      left: 0;
+      right: auto;
+      width: 280px;
+      max-width: 82vw;
+      background: var(--navy);
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.72rem;
+      line-height: 1.4;
+      box-shadow: 0 8px 20px rgba(15,23,42,0.28);
+      z-index: 1200;
+      font-weight: 400;
+    }
+    .info-tooltip-wrap:hover .info-tooltip-bubble,
+    .info-tooltip-wrap:focus-within .info-tooltip-bubble {
+      display: block;
+    }
+
   </style>
 </head>
 <body>
@@ -287,6 +350,19 @@
       </select>
     </div>
     <button type="button" class="btn btn-primary" onclick="unlockApp()">Déverrouiller</button>
+    <div class="disclaimer-box" style="margin-top:12px;">
+      <strong>⚠️ Avertissement :</strong> Les données, horaires (ETA), distances et ordres de passage affichés sont fournis à titre purement consultatif et ont pour but d'aider à la décision. Cet outil peut comporter des erreurs ou approximations : l'entière responsabilité incombe à l'utilisateur, qui doit faire preuve de bon sens et suivre strictement la réglementation routière en vigueur ainsi que les consignes de sécurité obligatoires.
+    </div>
+
+        <div style="margin-top:8px;">
+      <span class="info-tooltip-wrap" tabindex="0" aria-label="Information sur la collecte de données">
+        <span class="info-badge">i</span>
+        <span>Données d'usage collectées pour amélioration continue</span>
+        <span class="info-tooltip-bubble">
+          Des données techniques et d'usage (ouverture, profil chauffeur, nombre d'arrêts, km totaux, bascules, remarques et type d'appareil) sont enregistrées à des fins d'amélioration continue de l'outil. Aucune photo OCR n'est conservée.
+        </span>
+      </span>
+    </div>
     <div class="meta-tag" id="lockDeviceInfo"></div>
   </div>
 </div>
@@ -299,7 +375,7 @@
       <button type="button" class="btn-lock" onclick="lockApp()">🔒</button>
     </div>
   </h1>
-  <p id="headerSub"> « Organisation + Optimisation égale plus vite à la maison. »</p>
+  <p id="headerSub">Kml le Boss — « Celui qui trie bien sa tournée le matin commande le reste de la journée. »</p>
   <p id="headerMeta" style="font-size:0.72rem; color:#93c5fd; margin-top:2px;">Aide à la préparation avant départ • P1: 12h00 &gt; P2: Pro &gt; P3: Km</p>
 </header>
 
@@ -430,9 +506,12 @@
 
   <!-- RÉSULTAT TOURNÉE OPTIMISÉE -->
   <div class="card" id="resultCard" style="display:none;">
-    <div class="card-title">
+    <div class="card-title" style="flex-wrap:wrap; gap:6px;">
       <span>🧭 Feuille de route optimisée</span>
-      <button type="button" class="btn-outline" style="width:auto;" onclick="exportExcel()">📥 Export Excel</button>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button type="button" class="btn-outline" style="width:auto; border-color:#dc2626; color:#dc2626;" onclick="exportPdf()">📄 Export PDF</button>
+        <button type="button" class="btn-outline" style="width:auto;" onclick="exportExcel()">📥 Export Excel</button>
+      </div>
     </div>
 
     <div class="kpi-bar">
@@ -451,9 +530,21 @@
     </div>
 
     <div id="routeOutput"></div>
+    <div class="disclaimer-box" style="margin-top:12px;">
+      <strong>⚠️ Avertissement :</strong> Les données, horaires (ETA), distances et ordres de passage affichés sont fournis à titre purement consultatif et ont pour but d'aider à la décision. Cet outil peut comporter des erreurs ou approximations : l'entière responsabilité incombe à l'utilisateur, qui doit faire preuve de bon sens et suivre strictement la réglementation routière en vigueur ainsi que les consignes de sécurité obligatoires.
+    </div>
+
   </div>
 
 </div>
+
+
+  <!-- AVERTISSEMENT RESPONSABILITÉ & RÉGLEMENTATION -->
+  <div class="card">
+    <div class="disclaimer-box">
+      <strong>⚠️ Avertissement important :</strong> Les données, horaires (ETA), distances et ordres de passage affichés sont fournis à titre purement consultatif et ont pour but d'aider à la décision. Cet outil peut comporter des erreurs ou approximations : l'entière responsabilité incombe à l'utilisateur, qui doit faire preuve de bon sens et suivre strictement la réglementation routière en vigueur ainsi que les consignes de sécurité obligatoires.
+    </div>
+  </div>
 
 <div class="sticky-footer">
   <div class="inner">
@@ -1752,6 +1843,144 @@
     XLSX.utils.book_append_sheet(wb, ws, "Tournee_Optimisee");
     XLSX.writeFile(wb, "route_optimizer_kml.xlsx");
     trackEvent('excel_export', { rows_count: lastOptimizedRoute.length });
+  }
+
+  function exportPdf() {
+    if (!lastOptimizedRoute.length) return;
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+      alert("Module PDF en cours de chargement. Réessayez dans un instant.");
+      return;
+    }
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+    const prof = DRIVER_PROFILES[getDriverProfileKey()] || DRIVER_PROFILES.standard;
+    const driverLabel = (localStorage.getItem('kml_driver_label') || '').trim();
+    const nbStops = document.getElementById('kpiStops').textContent || String(Math.max(0, lastOptimizedRoute.length - 2));
+    const totalKm = document.getElementById('kpiKm').textContent || '0 km';
+    const bascules = document.getElementById('kpiBascules').textContent || '0';
+    const nowStr = new Date().toLocaleString('fr-FR');
+
+    // En-tête bleu marine
+    doc.setFillColor(15, 23, 42);
+    doc.rect(0, 0, 210, 24, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(14);
+    doc.text('Route optimizer by Kml — Feuille de route', 12, 11);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.setTextColor(203, 213, 225);
+    const subLine = `Généré le ${nowStr}${driverLabel ? '  |  Chauffeur : ' + driverLabel : ''}  |  Profil : ${prof.label} (${prof.sec}s/pt)`;
+    doc.text(subLine, 12, 18);
+
+    // Résumé KPI
+    doc.setFillColor(239, 246, 255);
+    doc.setDrawColor(191, 219, 254);
+    doc.roundedRect(12, 28, 186, 13, 2, 2, 'FD');
+    doc.setTextColor(15, 23, 42);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.5);
+    doc.text(`Arrêts : ${nbStops}`, 18, 36);
+    doc.text(`Distance totale : ${totalKm}`, 68, 36);
+    doc.text(`Bascules Lambda : ${bascules}`, 138, 36);
+
+    // Tableau des étapes
+    const tableHead = [[
+      '#',
+      'ETA',
+      'Départ',
+      'Adresse & Destinataire',
+      'Type / Commit',
+      'Km',
+      'Statut',
+      'Tracking'
+    ]];
+
+    const tableBody = lastOptimizedRoute.map(r => {
+      const isDepot = r.ordre === 'DÉPART' || r.ordre === 'RETOUR';
+      const addrFull = (!isDepot && r.type === 'Pro' && r.customerName)
+        ? `${r.adresse}\n[${r.customerName}]`
+        : r.adresse;
+      const typeCommit = isDepot ? 'Agence' : `${r.type} • ${r.commit}${r.pkgCount > 1 ? ' (' + r.pkgCount + ' colis)' : ''}`;
+      return [
+        String(r.ordre),
+        r.eta || '-',
+        r.depart || '-',
+        addrFull,
+        typeCommit,
+        `${r.distKm} km`,
+        r.statut || 'OK',
+        r.tracking || '-'
+      ];
+    });
+
+    doc.autoTable({
+      startY: 45,
+      head: tableHead,
+      body: tableBody,
+      margin: { left: 12, right: 12, bottom: 26 },
+      styles: {
+        font: 'helvetica',
+        fontSize: 7.5,
+        cellPadding: 2.2,
+        textColor: [30, 41, 59],
+        lineColor: [226, 232, 240],
+        lineWidth: 0.2,
+        overflow: 'linebreak'
+      },
+      headStyles: {
+        fillColor: [15, 76, 129],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+        fontSize: 7.5
+      },
+      alternateRowStyles: {
+        fillColor: [248, 250, 252]
+      },
+      columnStyles: {
+        0: { cellWidth: 13, fontStyle: 'bold', halign: 'center' },
+        1: { cellWidth: 16, fontStyle: 'bold' },
+        2: { cellWidth: 16 },
+        3: { cellWidth: 58 },
+        4: { cellWidth: 26 },
+        5: { cellWidth: 14, halign: 'right' },
+        6: { cellWidth: 23 },
+        7: { cellWidth: 20 }
+      },
+      didParseCell: function(data) {
+        if (data.section === 'body') {
+          const ord = data.row.raw[0];
+          if (ord === 'DÉPART' || ord === 'RETOUR') {
+            data.cell.styles.fillColor = [226, 232, 240];
+            data.cell.styles.fontStyle = 'bold';
+          }
+          if (data.column.index === 6 && data.cell.raw !== 'OK') {
+            data.cell.styles.textColor = [153, 27, 27];
+            data.cell.styles.fontStyle = 'bold';
+          }
+        }
+      },
+      didDrawPage: function(data) {
+        const pageH = doc.internal.pageSize.getHeight();
+        doc.setFontSize(6.8);
+        doc.setTextColor(124, 45, 18);
+        const disclaimer =
+          "Avertissement : données fournies à titre consultatif pour aider à la décision. L'outil peut comporter des erreurs ; l'utilisateur reste seul responsable et doit respecter strictement la réglementation routière.";
+        const splitDisc = doc.splitTextToSize(disclaimer, 186);
+        doc.text(splitDisc, 12, pageH - 13);
+        doc.setTextColor(100, 116, 139);
+        doc.text(`Page ${data.pageNumber}`, 198, pageH - 5, { align: 'right' });
+      }
+    });
+
+    const dateTag = new Date().toISOString().slice(0, 10);
+    const safeDriver = driverLabel ? '_' + driverLabel.replace(/[^a-zA-Z0-9_-]/g, '_') : '';
+    const fileName = `tournee_kml_${dateTag}${safeDriver}.pdf`;
+    doc.save(fileName);
+    trackEvent('pdf_export', { rows_count: lastOptimizedRoute.length, filename: fileName });
   }
 
   renderStops();
