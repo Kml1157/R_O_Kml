@@ -1,4 +1,1993 @@
-<!DOCTYPE html>
+<!DOCTY<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Route optimizer by Kml</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    :root {
+      --navy: #0f172a;
+      --blue: #0f4c81;
+      --blue-light: #eff6ff;
+      --accent: #ea580c;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --green-bg: #dcfce7;
+      --green-txt: #166534;
+      --amber-bg: #fef3c7;
+      --amber-txt: #92400e;
+      --red-bg: #fee2e2;
+      --red-txt: #991b1b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 90px; }
+
+    /* Écran de verrouillage */
+    #lockScreen {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, var(--navy), var(--blue));
+      z-index: 999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .lock-card {
+      background: #fff;
+      color: var(--text);
+      width: 100%;
+      max-width: 400px;
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.28);
+    }
+    .lock-card h2 { font-size: 1.2rem; color: var(--navy); margin-bottom: 6px; }
+    .lock-card p { font-size: 0.84rem; color: var(--muted); margin-bottom: 14px; }
+    .lock-error { background: var(--red-bg); color: var(--red-txt); padding: 8px 10px; border-radius: 8px; font-size: 0.82rem; font-weight: 600; margin-bottom: 10px; display: none; }
+
+    header {
+      background: linear-gradient(135deg, var(--navy), var(--blue));
+      color: #fff;
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    header h1 { font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; justify-content: space-between; }
+    header p { font-size: 0.78rem; color: #cbd5e1; margin-top: 3px; }
+    .header-right { display: flex; align-items: center; gap: 8px; }
+    .badge-count { background: var(--accent); color: #fff; padding: 2px 10px; border-radius: 999px; font-size: 0.82rem; font-weight: 700; }
+    .btn-lock { background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.3); border-radius: 8px; padding: 4px 8px; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+
+    .container { max-width: 720px; margin: 0 auto; padding: 12px; }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border: 1px solid #e2e8f0;
+    }
+    .card-title { font-size: 0.95rem; font-weight: 700; color: var(--navy); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; }
+    label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+      color: var(--text);
+    }
+    input:focus, select:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 2px rgba(15,76,129,0.15); }
+
+    .toggle-group { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .toggle-btn {
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #f8fafc;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s;
+    }
+    .toggle-btn.active-pro { background: #dbeafe; border-color: #2563eb; color: #1e40af; }
+    .toggle-btn.active-part { background: #e2e8f0; border-color: #475569; color: #0f172a; }
+    .toggle-btn.active-12 { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+    .toggle-btn.active-18 { background: #dcfce7; border-color: #16a34a; color: #166534; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn:active { opacity: 0.85; }
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; font-size: 1rem; padding: 14px; }
+    .btn-outline { background: #fff; color: var(--blue); border: 1.5px solid var(--blue); padding: 9px 12px; font-size: 0.85rem; }
+    .btn-danger-sm { background: #fee2e2; color: #b91c1c; border: none; border-radius: 6px; padding: 5px 9px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+
+    .stop-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px;
+      border-bottom: 1px solid #f1f5f9;
+      gap: 8px;
+    }
+    .stop-item:last-child { border-bottom: none; }
+    .stop-info { flex: 1; min-width: 0; }
+    .stop-addr { font-weight: 600; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .stop-meta { font-size: 0.78rem; color: var(--muted); margin-top: 3px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+    .pill { padding: 2px 7px; border-radius: 6px; font-weight: 700; font-size: 0.72rem; }
+    .pill-12 { background: var(--red-bg); color: var(--red-txt); }
+    .pill-18 { background: #e2e8f0; color: #334155; }
+    .pill-pro { background: #dbeafe; color: #1e40af; }
+    .pill-part { background: #f1f5f9; color: #475569; }
+    .pill-ok { background: var(--green-bg); color: var(--green-txt); }
+    .pill-warn { background: var(--amber-bg); color: var(--amber-txt); }
+
+    .route-step {
+      display: flex;
+      gap: 10px;
+      padding: 12px 10px;
+      border-bottom: 1px solid #e2e8f0;
+      align-items: flex-start;
+    }
+    .step-num {
+      min-width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--navy);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+    }
+    .step-num.depot { background: var(--blue); font-size: 0.7rem; }
+    .step-body { flex: 1; }
+    .step-eta { font-size: 1rem; font-weight: 800; color: var(--blue); }
+    .step-dep { font-size: 0.78rem; color: var(--muted); font-weight: 500; }
+
+    .kpi-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .kpi-box { background: var(--blue-light); padding: 10px; border-radius: 8px; text-align: center; }
+    .kpi-val { font-size: 1.1rem; font-weight: 800; color: var(--navy); }
+    .kpi-lbl { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+
+    .sticky-footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      padding: 10px 12px;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+      z-index: 99;
+    }
+    .sticky-footer .inner { max-width: 720px; margin: 0 auto; }
+
+    #progressBox { display: none; background: #fffbeb; border: 1px solid #fcd34d; padding: 12px; border-radius: 10px; margin-bottom: 12px; font-size: 0.88rem; color: #92400e; font-weight: 600; }
+    details summary { cursor: pointer; font-weight: 700; font-size: 0.9rem; color: var(--blue); }
+    .meta-tag { font-size: 0.74rem; color: var(--muted); margin-top: 8px; }
+    .ocr-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      z-index: 500;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .ocr-card {
+      background: #fff;
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.35);
+    }
+    .ocr-note {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      margin-bottom: 10px;
+    }
+    textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.85rem;
+      color: var(--text);
+      font-family: inherit;
+    }
+  
+    .route-step.dragging {
+      opacity: 0.45;
+      background: #eff6ff !important;
+      border: 1.5px dashed var(--blue);
+    }
+    .route-step.drag-over {
+      border-top: 3px solid var(--accent);
+      background: #fff7ed !important;
+    }
+    .drag-handle {
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      padding: 4px 6px;
+      border-radius: 6px;
+      color: var(--muted);
+      font-weight: 800;
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .drag-handle:active {
+      cursor: grabbing;
+      color: var(--blue);
+    }
+
+  
+    .disclaimer-box {
+      background: #fff7ed;
+      border: 1px solid #fdba74;
+      border-left: 4px solid var(--accent);
+      color: #7c2d12;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.78rem;
+      line-height: 1.45;
+    }
+    .disclaimer-box strong {
+      color: #9a3412;
+    }
+
+  
+    .info-tooltip-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      cursor: help;
+      user-select: none;
+    }
+    .info-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      color: var(--navy);
+      font-size: 0.68rem;
+      font-weight: 800;
+    }
+    .info-tooltip-bubble {
+      display: none;
+      position: absolute;
+      bottom: calc(100% + 6px);
+      left: 0;
+      right: auto;
+      width: 280px;
+      max-width: 82vw;
+      background: var(--navy);
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.72rem;
+      line-height: 1.4;
+      box-shadow: 0 8px 20px rgba(15,23,42,0.28);
+      z-index: 1200;
+      font-weight: 400;
+    }
+    .info-tooltip-wrap:hover .info-tooltip-bubble,
+    .info-tooltip-wrap:focus-within .info-tooltip-bubble {
+      display: block;
+    }
+
+  </style>
+</head>
+<body>
+
+<!-- ÉCRAN CODE D'ACCÈS -->
+<div id="lockScreen">
+  <div class="lock-card">
+    <h2>🔐 Route optimizer by Kml</h2>
+    <p>Saisissez votre code d'accès et votre identifiant chauffeur pour ouvrir l'outil.</p>
+    <div id="lockError" class="lock-error"></div>
+    <div style="margin-bottom:10px;">
+      <label>Code d'accès</label>
+      <input type="password" id="accessCodeInput" placeholder="Mot de passe" autocomplete="off" />
+    </div>
+    <div style="margin-bottom:10px;">
+      <label>Votre prénom / indicatif (optionnel)</label>
+      <input type="text" id="driverLabelInput" placeholder="Ex: Chauffeur 04" />
+    </div>
+    <div style="margin-bottom:14px;">
+      <label>Profil chauffeur</label>
+      <select id="lockDriverProfile" onchange="applyDriverProfile(this.value)">
+        <option value="standard">🚚 Standard (90s par point)</option>
+        <option value="confirme">⚡ Chauffeur confirmé (45s par point)</option>
+        <option value="novice">🔰 Novice (120s par point)</option>
+      </select>
+    </div>
+    <button type="button" class="btn btn-primary" onclick="unlockApp()">Déverrouiller</button>
+    <div class="disclaimer-box" style="margin-top:12px;">
+      <strong>⚠️ Avertissement :</strong> Les données, horaires (ETA), distances et ordres de passage affichés sont fournis à titre purement consultatif et ont pour but d'aider à la décision. Cet outil peut comporter des erreurs ou approximations : l'entière responsabilité incombe à l'utilisateur, qui doit faire preuve de bon sens et suivre strictement la réglementation routière en vigueur ainsi que les consignes de sécurité obligatoires.
+    </div>
+
+        <div style="margin-top:8px;">
+      <span class="info-tooltip-wrap" tabindex="0" aria-label="Information sur la collecte de données">
+        <span class="info-badge">i</span>
+        <span>Données d'usage collectées pour amélioration continue</span>
+        <span class="info-tooltip-bubble">
+          Des données techniques et d'usage (ouverture, profil chauffeur, nombre d'arrêts, km totaux, bascules, remarques et type d'appareil) sont enregistrées à des fins d'amélioration continue de l'outil. Aucune photo OCR n'est conservée.
+        </span>
+      </span>
+    </div>
+    <div class="meta-tag" id="lockDeviceInfo"></div>
+  </div>
+</div>
+
+<header>
+  <h1>
+    <span>🚚 Route optimizer by Kml</span>
+    <div class="header-right">
+      <span class="badge-count" id="stopCounter">0 / 120</span>
+      <button type="button" class="btn-lock" onclick="lockApp()">🔒</button>
+    </div>
+  </h1>
+  <p id="headerSub">« Organisation et optimisation égale plus vite à la maison. »</p>
+  <p id="headerMeta" style="font-size:0.72rem; color:#93c5fd; margin-top:2px;">Aide à la préparation avant départ • P1: 12h00 &gt; P2: Pro &gt; P3: Km</p>
+</header>
+
+<div class="container">
+
+  <!-- PARAMÈTRES TOURNÉE -->
+  <div class="card">
+    <details>
+      <summary>⚙️ Paramètres départ, vitesses VL &lt; 3,5t &amp; télémétrie</summary>
+      <div style="margin-top:12px;">
+        <div style="margin-bottom:8px;">
+          <label>Adresse Agence (Départ / Retour)</label>
+          <input type="text" id="depotAddr" value="1 Rue André Maginot, 57365 Flévy, France" />
+        </div>
+        <div style="margin-bottom:8px;">
+          <label>Profil chauffeur (temps par point)</label>
+          <select id="driverProfileSelect" onchange="applyDriverProfile(this.value)">
+            <option value="standard">🚚 Standard — 90s par point</option>
+            <option value="confirme">⚡ Chauffeur confirmé — 45s par point</option>
+            <option value="novice">🔰 Novice — 120s par point</option>
+          </select>
+        </div>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <div>
+            <label>Heure départ agence</label>
+            <input type="time" id="startTime" value="08:00" />
+          </div>
+          <div>
+            <label>Temps d'arrêt par point (s)</label>
+            <input type="number" id="serviceSec" value="90" min="0" title="Standard: 90s • Confirmé: 45s • Novice: 120s" />
+          </div>
+        </div>
+        <div class="grid-3" style="margin-bottom:8px;">
+          <div>
+            <label>Agglo (km/h)</label>
+            <input type="number" id="vUrbain" value="40" />
+          </div>
+          <div>
+            <label>Hors agglo</label>
+            <input type="number" id="vRoute" value="75" />
+          </div>
+          <div>
+            <label>Autoroute</label>
+            <input type="number" id="vAutoroute" value="120" />
+          </div>
+        </div>
+        <div>
+          <label>URL Google Apps Script (suivi ouvertures / calculs — optionnel)</label>
+          <input type="text" id="telemetryUrl" placeholder="https://script.google.com/macros/s/.../exec" onchange="saveConfig()" />
+        </div>
+        <div class="meta-tag" id="deviceSummary"></div>
+      </div>
+    </details>
+  </div>
+
+  <!-- SAISIE RAPIDE PAR LE LIVREUR -->
+  <div class="card">
+    <div class="card-title">
+      <span>➕ Ajouter un point de livraison</span>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button type="button" class="btn-outline" style="width:auto; margin:0;" onclick="openOcrModal()">📷 Photo OCR</button>
+        <label for="excelUpload" class="btn-outline" style="width:auto; margin:0; cursor:pointer;">📂 Importer Excel</label>
+      </div>
+      <input type="file" id="excelUpload" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleExcelImport(event)" />
+    </div>
+
+    <div style="margin-bottom:8px;">
+      <label>Adresse complète (N° + Rue + Code Postal + Ville)</label>
+      <input type="text" id="inAddr" placeholder="Ex: 12 Rue Serpenoise, 57000 Metz" />
+    </div>
+
+    <div class="grid-2" style="margin-bottom:8px;">
+      <div>
+        <label>Type de destinataire</label>
+        <div class="toggle-group">
+          <button type="button" id="btnPro" class="toggle-btn active-pro" onclick="setType('Pro')">🏢 Pro</button>
+          <button type="button" id="btnPart" class="toggle-btn" onclick="setType('Particulier')">🏠 Particulier</button>
+        </div>
+      </div>
+      <div>
+        <label>Commit (Heure limite)</label>
+        <div class="toggle-group">
+          <button type="button" id="btn12" class="toggle-btn active-12" onclick="setCommit('12:00')">⚡ 12:00</button>
+          <button type="button" id="btn18" class="toggle-btn" onclick="setCommit('18:00')">🕒 18:00</button>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-bottom:10px;">
+      <label>Tracking ID (optionnel)</label>
+      <input type="text" id="inTracking" placeholder="Ex: XX784512001" />
+    </div>
+
+    <button type="button" class="btn btn-primary" onclick="addStop()">Ajouter à la liste</button>
+  </div>
+
+  <!-- LISTE DES POINTS SAISIS -->
+  <div class="card" id="stopsListCard">
+    <div class="card-title">
+      <span>📦 Colis enregistrés</span>
+      <button type="button" class="btn-danger-sm" onclick="clearAllStops()">Tout vider</button>
+    </div>
+    <div id="stopsList">
+      <p style="color:var(--muted); font-size:0.85rem; text-align:center; padding:12px;">Aucun point ajouté. Saisissez une adresse ci-dessus ou importez votre fichier Excel.</p>
+    </div>
+  </div>
+
+  <!-- REMARQUES & SUGGESTIONS -->
+  <div class="card">
+    <div class="card-title">
+      <span>💬 Remarques &amp; suggestions d'amélioration</span>
+    </div>
+    <p style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">
+      Évaluez l'outil avant/après préparation de tournée ou notez une idée pour l'améliorer :
+    </p>
+    <div style="margin-bottom:8px;">
+      <textarea id="feedbackInput" rows="3" placeholder="Ex: Super rapide sur le tri du matin, il faudrait..."></textarea>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <button type="button" class="btn btn-outline" style="width:auto;" onclick="submitFeedback()">Envoyer la remarque</button>
+      <span id="feedbackStatus" style="font-size:0.8rem; font-weight:600; color:var(--green-txt);"></span>
+    </div>
+    <div id="feedbackHistory" class="meta-tag"></div>
+  </div>
+
+    <!-- PROGRESSION -->
+  <div id="progressBox"></div>
+
+  <!-- RÉSULTAT TOURNÉE OPTIMISÉE -->
+  <div class="card" id="resultCard" style="display:none;">
+    <div class="card-title" style="flex-wrap:wrap; gap:6px;">
+      <span>🧭 Feuille de route optimisée</span>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button type="button" class="btn-outline" style="width:auto; border-color:#dc2626; color:#dc2626;" onclick="exportPdf()">📄 Export PDF</button>
+        <button type="button" class="btn-outline" style="width:auto;" onclick="exportExcel()">📥 Export Excel</button>
+      </div>
+    </div>
+
+    <div class="kpi-bar">
+      <div class="kpi-box">
+        <div class="kpi-val" id="kpiStops">0</div>
+        <div class="kpi-lbl">Arrêts</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-val" id="kpiKm">0 km</div>
+        <div class="kpi-lbl">Distance tot.</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-val" id="kpiBascules">0</div>
+        <div class="kpi-lbl">Bascules Lambda</div>
+      </div>
+    </div>
+
+    <div id="routeOutput"></div>
+    <div class="disclaimer-box" style="margin-top:12px;">
+      <strong>⚠️ Avertissement :</strong> Les données, horaires (ETA), distances et ordres de passage affichés sont fournis à titre purement consultatif et ont pour but d'aider à la décision. Cet outil peut comporter des erreurs ou approximations : l'entière responsabilité incombe à l'utilisateur, qui doit faire preuve de bon sens et suivre strictement la réglementation routière en vigueur ainsi que les consignes de sécurité obligatoires.
+    </div>
+
+  </div>
+
+</div>
+
+
+  <!-- AVERTISSEMENT RESPONSABILITÉ & RÉGLEMENTATION -->
+  <div class="card">
+    <div class="disclaimer-box">
+      <strong>⚠️ Avertissement important :</strong> Les données, horaires (ETA), distances et ordres de passage affichés sont fournis à titre purement consultatif et ont pour but d'aider à la décision. Cet outil peut comporter des erreurs ou approximations : l'entière responsabilité incombe à l'utilisateur, qui doit faire preuve de bon sens et suivre strictement la réglementation routière en vigueur ainsi que les consignes de sécurité obligatoires.
+    </div>
+  </div>
+
+<div class="sticky-footer">
+  <div class="inner">
+    <button type="button" class="btn btn-accent" onclick="runOptimization()">🚀 Calculer l'itinéraire optimal</button>
+  </div>
+</div>
+
+<!-- MODALE LECTURE ÉTIQUETTE PAR PHOTO (SANS STOCKAGE D'IMAGE) -->
+<div id="ocrModal" class="ocr-modal">
+  <div class="ocr-card">
+    <div class="card-title" style="margin-bottom:8px;">
+      <span>📷 Scanner une étiquette (OCR)</span>
+      <button type="button" class="btn-danger-sm" onclick="closeOcrModal()">✕</button>
+    </div>
+    <div class="ocr-note">
+      🔒 <strong>Aucune photo n'est enregistrée :</strong> l'image sert uniquement à lire le texte à l'écran puis est immédiatement effacée de la mémoire (jamais stockée ni envoyée).
+    </div>
+    <div style="margin-bottom:10px;">
+      <label for="ocrPhotoInput" class="btn btn-primary" style="cursor:pointer;">📸 Prendre ou choisir une photo d'étiquette</label>
+      <input type="file" id="ocrPhotoInput" accept="image/*" capture="environment" style="display:none;" onchange="handleOcrPhoto(event)" />
+    </div>
+    <div id="ocrStatus" style="font-size:0.84rem; font-weight:600; color:var(--blue); margin-bottom:8px;"></div>
+    <div style="margin-bottom:8px;">
+      <label>Texte lu sur l'étiquette (modifiable)</label>
+      <textarea id="ocrRawText" rows="4" placeholder="Le texte extrait apparaîtra ici..."></textarea>
+    </div>
+    <div style="margin-bottom:8px;">
+      <label>Adresse détectée</label>
+      <input type="text" id="ocrAddr" placeholder="Ex: 12 Rue Serpenoise, 57000 Metz" />
+    </div>
+    <div class="grid-2" style="margin-bottom:10px;">
+      <div>
+        <label>Tracking détecté</label>
+        <input type="text" id="ocrTracking" placeholder="Ex: XX784512001" />
+      </div>
+      <div>
+        <label>Commit / Type</label>
+        <select id="ocrCommit">
+          <option value="18:00">18:00</option>
+          <option value="12:00">12:00</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid-2">
+      <button type="button" class="btn btn-outline" onclick="applyOcrToForm()">Remplir le formulaire</button>
+      <button type="button" class="btn btn-accent" style="padding:10px;" onclick="addStopFromOcr()">Ajouter directement</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // =========================================================================
+  // CONFIGURATION D'ACCÈS & SUIVI (MODIFIABLE AVANT DÉPLOIEMENT)
+  // =========================================================================
+  // Codes valides : vous pouvez donner un code différent par personne/groupe
+  // pour repérer si un code est partagé sur plusieurs appareils.
+  const VALID_CODES = ["les 12h avant 12h"];
+  const DRIVER_PROFILES = {
+    standard: { key: 'standard', label: 'Standard', sec: 90 },
+    confirme: { key: 'confirme', label: 'Chauffeur confirmé', sec: 45 },
+    novice: { key: 'novice', label: 'Novice', sec: 120 }
+  };
+
+  function getDriverProfileKey() {
+    const saved = localStorage.getItem('kml_driver_profile');
+    return DRIVER_PROFILES[saved] ? saved : 'standard';
+  }
+
+  function applyDriverProfile(profileKey, syncOnlyUi = false) {
+    const prof = DRIVER_PROFILES[profileKey] || DRIVER_PROFILES.standard;
+    localStorage.setItem('kml_driver_profile', prof.key);
+    const lockSel = document.getElementById('lockDriverProfile');
+    const paramSel = document.getElementById('driverProfileSelect');
+    const svcInput = document.getElementById('serviceSec');
+    if (lockSel) lockSel.value = prof.key;
+    if (paramSel) paramSel.value = prof.key;
+    if (svcInput && !syncOnlyUi) svcInput.value = prof.sec;
+    updateHeaderAndDeviceInfo();
+    if (!syncOnlyUi && lastOptContext) {
+      recalculateFromCurrentOrder(false);
+    }
+  }
+
+  // URL par défaut du Google Apps Script (peut aussi être collée dans Paramètres)
+  const DEFAULT_TELEMETRY_URL = "";
+
+  let currentType = 'Pro';
+  let currentCommit = '12:00';
+  let stops = JSON.parse(localStorage.getItem('kml_stops_v1') || '[]');
+  let geoCache = JSON.parse(localStorage.getItem('kml_geocache_v1') || '{}');
+  let lastOptimizedRoute = [];
+  let lastOptContext = null;
+
+  function getOrCreateDeviceId() {
+    let devId = localStorage.getItem('kml_device_id');
+    if (!devId) {
+      devId = 'DEV-' + Math.random().toString(36).substring(2, 6).toUpperCase() + '-' + Date.now().toString(36).slice(-4).toUpperCase();
+      localStorage.setItem('kml_device_id', devId);
+    }
+    return devId;
+  }
+
+  function detectDeviceType() {
+    const ua = navigator.userAgent || '';
+    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+    const platform = /iPhone|iPad|iPod/i.test(ua) ? 'iOS' : (/Android/i.test(ua) ? 'Android' : (/Win/i.test(ua) ? 'Windows' : (/Mac/i.test(ua) ? 'macOS' : 'Autre')));
+    return `${isMobile ? 'Mobile' : 'Desktop'} (${platform})`;
+  }
+
+  const deviceId = getOrCreateDeviceId();
+  const deviceInfo = detectDeviceType();
+
+  function getTelemetryUrl() {
+    const saved = localStorage.getItem('kml_telemetry_url');
+    return (saved !== null && saved.trim() !== '') ? saved.trim() : DEFAULT_TELEMETRY_URL.trim();
+  }
+
+  function saveConfig() {
+    const urlInput = document.getElementById('telemetryUrl').value.trim();
+    localStorage.setItem('kml_telemetry_url', urlInput);
+  }
+
+  // Envoi silencieux d'un événement (ouverture, calcul, export) vers Google Sheets
+  function trackEvent(eventName, extra = {}) {
+    const url = getTelemetryUrl();
+    if (!url) return;
+    const codeUsed = localStorage.getItem('kml_auth_code') || '';
+    const driverLabel = localStorage.getItem('kml_driver_label') || '';
+    const payload = {
+      timestamp: new Date().toISOString(),
+      event: eventName,
+      code: codeUsed,
+      driver: driverLabel,
+      driver_profile: getDriverProfileKey(),
+      device_id: deviceId,
+      device_type: deviceInfo,
+      screen: `${window.screen.width}x${window.screen.height}`,
+      referrer: document.referrer || 'direct',
+      ...extra
+    };
+    try {
+      fetch(url, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
+  function unlockApp() {
+    const code = document.getElementById('accessCodeInput').value;
+    const label = document.getElementById('driverLabelInput').value.trim();
+    const errEl = document.getElementById('lockError');
+
+    if (!VALID_CODES.includes(code)) {
+      errEl.textContent = "Code d'accès incorrect.";
+      errEl.style.display = 'block';
+      trackEvent('failed_login', { attempted_code: code });
+      return;
+    }
+
+    errEl.style.display = 'none';
+    localStorage.setItem('kml_auth_code', code);
+    if (label) localStorage.setItem('kml_driver_label', label);
+    const lockProf = document.getElementById('lockDriverProfile');
+    if (lockProf) applyDriverProfile(lockProf.value, false);
+    document.getElementById('lockScreen').style.display = 'none';
+    recordConnection(code, label);
+    updateHeaderAndDeviceInfo();
+    trackEvent('app_open', { total_connections: getConnectionStats().totalConnections, profile_connections: getConnectionStats().profileCount });
+  }
+
+  function lockApp() {
+    localStorage.removeItem('kml_auth_code');
+    document.getElementById('accessCodeInput').value = '';
+    document.getElementById('lockScreen').style.display = 'flex';
+  }
+
+  function updateHeaderAndDeviceInfo() {
+    const code = localStorage.getItem('kml_auth_code') || '-';
+    const label = localStorage.getItem('kml_driver_label') || '';
+    const prof = DRIVER_PROFILES[getDriverProfileKey()] || DRIVER_PROFILES.standard;
+    const cStats = getConnectionStats();
+    document.getElementById('headerMeta').textContent =
+      `Profil: ${prof.label} (${prof.sec}s/pt)${label ? ' • ' + label : ''} • Code: ${code} • Connexions: ${cStats.profileCount}/${cStats.totalConnections}`;
+    document.getElementById('deviceSummary').textContent =
+      `Profil actif : ${prof.label} (${prof.sec}s/pt) • Appareil : ${deviceId} — ${deviceInfo} • Connexions profil: ${cStats.profileCount} • Total: ${cStats.totalConnections}`;
+    renderFeedbackHistory();
+  }
+
+  // Vérification au chargement
+  (function initAuth() {
+    document.getElementById('lockDeviceInfo').textContent = `Poste : ${deviceId} • ${deviceInfo}`;
+    document.getElementById('telemetryUrl').value = getTelemetryUrl();
+    const savedDriver = localStorage.getItem('kml_driver_label');
+    if (savedDriver) document.getElementById('driverLabelInput').value = savedDriver;
+    applyDriverProfile(getDriverProfileKey(), false);
+
+    const savedCode = localStorage.getItem('kml_auth_code');
+    if (savedCode && VALID_CODES.includes(savedCode)) {
+      document.getElementById('lockScreen').style.display = 'none';
+      recordConnection(savedCode, savedDriver || '');
+      updateHeaderAndDeviceInfo();
+      trackEvent('app_open', { total_connections: getConnectionStats().totalConnections, profile_connections: getConnectionStats().profileCount });
+    } else {
+      updateHeaderAndDeviceInfo();
+    }
+  })();
+
+  // =========================================================================
+  // GESTION DES POINTS & EXCEL
+  // =========================================================================
+  function setType(t) {
+    currentType = t;
+    document.getElementById('btnPro').className = 'toggle-btn' + (t === 'Pro' ? ' active-pro' : '');
+    document.getElementById('btnPart').className = 'toggle-btn' + (t === 'Particulier' ? ' active-part' : '');
+  }
+
+  function setCommit(c) {
+    currentCommit = c;
+    document.getElementById('btn12').className = 'toggle-btn' + (c === '12:00' ? ' active-12' : '');
+    document.getElementById('btn18').className = 'toggle-btn' + (c === '18:00' ? ' active-18' : '');
+  }
+
+  function saveStops() {
+    localStorage.setItem('kml_stops_v1', JSON.stringify(stops));
+    renderStops();
+  }
+
+  function getStopServiceSec(pkgCount, baseSec) {
+    const profKey = getDriverProfileKey();
+    const prof = DRIVER_PROFILES[profKey] || DRIVER_PROFILES.standard;
+    const defaultSec = prof.sec;
+    const rawBase = (baseSec === undefined || baseSec === null || baseSec === '') ? defaultSec : Number(baseSec);
+    const effectiveBase = Number.isNaN(rawBase) ? defaultSec : Math.max(0, rawBase);
+    const count = Math.max(1, Number(pkgCount) || 1);
+
+    if (profKey === 'confirme') {
+      return effectiveBase === 90 ? 45 : effectiveBase;
+    }
+    if (profKey === 'novice') {
+      return effectiveBase === 90 ? 120 : effectiveBase;
+    }
+    // Profil standard (90s par défaut, majoration multi-colis si base standard)
+    if (effectiveBase === 90) {
+      if (count > 12) return 150;
+      if (count > 6) return 120;
+    }
+    return effectiveBase;
+  }
+
+  function recordConnection(code, label) {
+    const profileKey = `${code || 'ANON'}|${(label || 'Anonyme').trim().toLowerCase()}`;
+    const stats = JSON.parse(localStorage.getItem('kml_conn_stats_v1') || '{"total":0,"profiles":{}}');
+    stats.total = (stats.total || 0) + 1;
+    stats.profiles = stats.profiles || {};
+    stats.profiles[profileKey] = (stats.profiles[profileKey] || 0) + 1;
+    localStorage.setItem('kml_conn_stats_v1', JSON.stringify(stats));
+  }
+
+  function getConnectionStats() {
+    const code = localStorage.getItem('kml_auth_code') || 'ANON';
+    const label = (localStorage.getItem('kml_driver_label') || 'Anonyme').trim().toLowerCase();
+    const profileKey = `${code}|${label}`;
+    const stats = JSON.parse(localStorage.getItem('kml_conn_stats_v1') || '{"total":0,"profiles":{}}');
+    const repeatProfiles = Object.entries(stats.profiles || {}).filter(([, c]) => c > 1).length;
+    return {
+      totalConnections: stats.total || 0,
+      profileCount: (stats.profiles && stats.profiles[profileKey]) || 0,
+      repeatProfiles
+    };
+  }
+
+  function submitFeedback() {
+    const txt = document.getElementById('feedbackInput').value.trim();
+    const st = document.getElementById('feedbackStatus');
+    if (!txt) {
+      st.style.color = '#991b1b';
+      st.textContent = "Écrivez une remarque avant d'envoyer.";
+      return;
+    }
+    const list = JSON.parse(localStorage.getItem('kml_feedback_v1') || '[]');
+    const entry = {
+      date: new Date().toLocaleString('fr-FR'),
+      code: localStorage.getItem('kml_auth_code') || '-',
+      driver: localStorage.getItem('kml_driver_label') || 'Anonyme',
+      message: txt
+    };
+    list.unshift(entry);
+    localStorage.setItem('kml_feedback_v1', JSON.stringify(list.slice(0, 30)));
+    trackEvent('feedback_submit', { remark: txt });
+    document.getElementById('feedbackInput').value = '';
+    st.style.color = '#166534';
+    st.textContent = "Remarque enregistrée !";
+    renderFeedbackHistory();
+  }
+
+  function renderFeedbackHistory() {
+    const el = document.getElementById('feedbackHistory');
+    if (!el) return;
+    const list = JSON.parse(localStorage.getItem('kml_feedback_v1') || '[]');
+    if (!list.length) {
+      el.textContent = '';
+      return;
+    }
+    el.innerHTML = 'Dernière remarque enregistrée : <strong>' + escapeHtml(list[0].message) + '</strong> (' + escapeHtml(list[0].date) + ')';
+  }
+
+  // =========================================================================
+  // LECTURE ÉTIQUETTE PAR PHOTO (OCR LOCAL — AUCUN STOCKAGE D'IMAGE)
+  // =========================================================================
+  function openOcrModal() {
+    document.getElementById('ocrStatus').textContent = '';
+    document.getElementById('ocrRawText').value = '';
+    document.getElementById('ocrAddr').value = '';
+    document.getElementById('ocrTracking').value = '';
+    document.getElementById('ocrCommit').value = '18:00';
+    document.getElementById('ocrModal').style.display = 'flex';
+  }
+
+  function closeOcrModal() {
+    document.getElementById('ocrPhotoInput').value = '';
+    document.getElementById('ocrStatus').textContent = '';
+    document.getElementById('ocrRawText').value = '';
+    document.getElementById('ocrModal').style.display = 'none';
+  }
+
+  function parseOcrLabelText(rawText) {
+    const lines = String(rawText || '')
+      .split(/\r?\n/)
+      .map(l => l.trim())
+      .filter(Boolean);
+
+    let tracking = '';
+    const trMatch = rawText.match(/\b(?:XX|1Z|JD)?[A-Z0-9]{9,22}\b/i);
+    if (trMatch) tracking = trMatch[0].toUpperCase();
+
+    const commit = /\b12[:hH]?00\b/.test(rawText) ? '12:00' : '18:00';
+
+    let cpCity = '';
+    let streetLine = '';
+    for (let i = 0; i < lines.length; i++) {
+      const m = lines[i].match(/\b(\d{5})\s+([A-Za-zÀ-ÿ\s'-]{2,})/);
+      if (m) {
+        cpCity = `${m[1]} ${m[2].trim()}`;
+        if (i > 0) streetLine = lines[i - 1];
+        break;
+      }
+    }
+    if (!streetLine) {
+      streetLine = lines.find(l => /\b(?:rue|avenue|av|boulevard|bd|chemin|impasse|place|quai|route|all[ée]e|zac|zi|za)\b/i.test(l)) || '';
+    }
+
+    const address = [streetLine, cpCity].filter(Boolean).join(', ');
+    return { address, tracking, commit };
+  }
+
+  async function handleOcrPhoto(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    const statusEl = document.getElementById('ocrStatus');
+    statusEl.textContent = 'Lecture du texte en cours (en mémoire, sans sauvegarde photo)...';
+
+    let imgUrl = '';
+    try {
+      imgUrl = URL.createObjectURL(file);
+      const worker = await Tesseract.createWorker('fra');
+      const ret = await worker.recognize(imgUrl);
+      await worker.terminate();
+
+      const text = (ret && ret.data && ret.data.text) ? ret.data.text.trim() : '';
+      document.getElementById('ocrRawText').value = text;
+
+      const parsed = parseOcrLabelText(text);
+      if (parsed.address) document.getElementById('ocrAddr').value = parsed.address;
+      if (parsed.tracking) document.getElementById('ocrTracking').value = parsed.tracking;
+      document.getElementById('ocrCommit').value = parsed.commit;
+
+      statusEl.textContent = text ? 'Texte extrait — vérifiez ou ajustez avant ajout.' : 'Aucun texte lisible détecté.';
+    } catch (err) {
+      statusEl.textContent = 'Erreur OCR : ' + err.message;
+    } finally {
+      if (imgUrl) URL.revokeObjectURL(imgUrl);
+      event.target.value = '';
+    }
+  }
+
+  function applyOcrToForm() {
+    const addr = document.getElementById('ocrAddr').value.trim();
+    const tr = document.getElementById('ocrTracking').value.trim();
+    const cm = document.getElementById('ocrCommit').value;
+    if (addr) document.getElementById('inAddr').value = addr;
+    if (tr) document.getElementById('inTracking').value = tr;
+    setCommit(cm);
+    closeOcrModal();
+  }
+
+  function addStopFromOcr() {
+    const addr = document.getElementById('ocrAddr').value.trim();
+    const tr = document.getElementById('ocrTracking').value.trim();
+    const cm = document.getElementById('ocrCommit').value;
+    if (!addr) {
+      alert("Indiquez ou vérifiez l'adresse détectée avant d'ajouter.");
+      return;
+    }
+    if (stops.length >= 120) {
+      alert("Limite maximale de 120 points atteinte.");
+      return;
+    }
+    stops.push({
+      id: Date.now() + Math.random(),
+      tracking: tr || ('COLIS-' + (stops.length + 1)),
+      customerName: currentType === 'Pro' ? (tr || 'Client Pro') : '',
+      address: addr,
+      type: currentType,
+      commit: cm
+    });
+    saveStops();
+    closeOcrModal();
+  }
+
+  function addStop() {
+    const addr = document.getElementById('inAddr').value.trim();
+    const tracking = document.getElementById('inTracking').value.trim();
+    if (!addr) {
+      alert("Veuillez renseigner une adresse complète.");
+      return;
+    }
+    if (stops.length >= 120) {
+      alert("Limite maximale de 120 points atteinte.");
+      return;
+    }
+    stops.push({
+      id: Date.now() + Math.random(),
+      tracking: tracking || ('COLIS-' + (stops.length + 1)),
+      customerName: currentType === 'Pro' ? (tracking || 'Client Pro') : '',
+      address: addr,
+      type: currentType,
+      commit: currentCommit
+    });
+    document.getElementById('inAddr').value = '';
+    document.getElementById('inTracking').value = '';
+    saveStops();
+  }
+
+  function removeStop(idx) {
+    stops.splice(idx, 1);
+    saveStops();
+  }
+
+  function clearAllStops() {
+    if (!stops.length) return;
+    if (confirm("Supprimer tous les points enregistrés ?")) {
+      stops = [];
+      saveStops();
+      document.getElementById('resultCard').style.display = 'none';
+    }
+  }
+
+  function renderStops() {
+    document.getElementById('stopCounter').textContent = `${stops.length} / 120`;
+    const container = document.getElementById('stopsList');
+    if (!stops.length) {
+      container.innerHTML = '<p style="color:var(--muted); font-size:0.85rem; text-align:center; padding:12px;">Aucun point ajouté. Saisissez une adresse ci-dessus ou importez votre fichier Excel.</p>';
+      return;
+    }
+    container.innerHTML = stops.map((s, i) => `
+      <div class="stop-item">
+        <div class="stop-info">
+          <div class="stop-addr">${i + 1}. ${escapeHtml(s.address)}</div>
+          <div class="stop-meta">
+            <span class="pill ${s.commit === '12:00' ? 'pill-12' : 'pill-18'}">${s.commit}</span>
+            <span class="pill ${s.type === 'Pro' ? 'pill-pro' : 'pill-part'}">${s.type}${s.type === 'Pro' && s.customerName ? ' — ' + escapeHtml(s.customerName) : ''}</span>
+            <span>${escapeHtml(s.tracking)}</span>
+          </div>
+        </div>
+        <button type="button" class="btn-danger-sm" onclick="removeStop(${i})">✕</button>
+      </div>
+    `).join('');
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  function handleExcelImport(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const data = new Uint8Array(e.target.result);
+        const wb = XLSX.read(data, { type: 'array' });
+        const sheetName = wb.SheetNames.includes('Colis_A_Livrer') ? 'Colis_A_Livrer' : wb.SheetNames[0];
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1 });
+        let imported = 0;
+        const headers = (rows[0] || []).map(h => String(h || '').trim().toLowerCase());
+        const isFedexFormat = headers.includes('address') && headers.includes('city') && headers.includes('postal');
+
+        for (let r = 1; r < rows.length; r++) {
+          const row = rows[r];
+          if (!row || row.length < 2) continue;
+
+          let tracking = '', addr = '', cp = '', ville = '', custName = '', rawType = '', rawCommit = '';
+
+          if (isFedexFormat) {
+            const idxSeq = headers.indexOf('seq #');
+            const idxCust = headers.indexOf('customer name');
+            const idxAddr = headers.indexOf('address');
+            const idxCity = headers.indexOf('city');
+            const idxPostal = headers.indexOf('postal');
+            const idxCommit = headers.indexOf('close/commit');
+            const idxOpt = headers.indexOf('opt');
+
+            custName = idxCust >= 0 ? String(row[idxCust] || '').trim() : '';
+            tracking = (idxSeq >= 0 && row[idxSeq] !== undefined ? 'SEQ-' + String(row[idxSeq]).trim() : '') || custName;
+            addr = idxAddr >= 0 ? String(row[idxAddr] || '').trim() : '';
+            ville = idxCity >= 0 ? String(row[idxCity] || '').trim() : '';
+            cp = idxPostal >= 0 ? String(row[idxPostal] || '').trim() : '';
+            if (!addr || !ville) continue;
+
+            const optVal = idxOpt >= 0 ? String(row[idxOpt] || '').trim().toUpperCase() : '';
+            const proKeywords = ['SARL', 'SAS', 'PHARMACIE', 'GARAGE', 'SELARL', 'SOCIETE', 'LOCKER', 'PERIFERI', 'TELECOM', 'MOTORPSORT', 'CREATIONS', 'IMPRIMERIE', 'CABINET', 'DOCTEUR', 'CLINIQUE', 'LOG'];
+            const looksPro = proKeywords.some(k => custName.toUpperCase().includes(k) || addr.toUpperCase().includes(k));
+            rawType = (optVal === 'RES' && !looksPro) ? 'Particulier' : 'Pro';
+
+            const cVal = idxCommit >= 0 ? row[idxCommit] : '';
+            if (typeof cVal === 'number' && cVal > 0 && cVal < 1) {
+              const totalMin = Math.round(cVal * 24 * 60);
+              const hh = String(Math.floor(totalMin / 60)).padStart(2, '0');
+              const mm = String(totalMin % 60).padStart(2, '0');
+              rawCommit = `${hh}:${mm}`;
+            } else {
+              rawCommit = String(cVal || '18:00').trim().slice(0, 5);
+            }
+          } else {
+            tracking = String(row[0] || '').trim();
+            addr = String(row[1] || '').trim();
+            if (!addr || addr.toLowerCase() === 'adresse') continue;
+            cp = row[2] ? String(row[2]).trim() : '';
+            ville = row[3] ? String(row[3]).trim() : '';
+            rawType = String(row[4] || 'Particulier').trim().toLowerCase();
+            rawCommit = String(row[5] || '18:00').trim();
+          }
+
+          const fullAddr = [addr, [cp, ville].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+          const normType = String(rawType).toLowerCase().includes('pro') ? 'Pro' : 'Particulier';
+          const normCommit = String(rawCommit).startsWith('12') ? '12:00' : '18:00';
+
+          if (stops.length < 120) {
+            stops.push({
+              id: Date.now() + Math.random(),
+              tracking: tracking || ('COLIS-' + (stops.length + 1)),
+              customerName: custName,
+              address: fullAddr,
+              type: normType,
+              commit: normCommit
+            });
+            imported++;
+          }
+        }
+        saveStops();
+        trackEvent('excel_import', { imported_count: imported });
+        alert(`${imported} point(s) importé(s) avec succès !`);
+      } catch (err) {
+        alert("Erreur lors de la lecture du fichier Excel : " + err.message);
+      }
+      event.target.value = '';
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  // =========================================================================
+  // GÉOCODAGE OSM, ROUTAGE OSRM & OPTIMISATION MULTI-CRITÈRES
+  // =========================================================================
+  function timeToSec(tStr) {
+    const [h, m] = tStr.split(':').map(Number);
+    return h * 3600 + m * 60;
+  }
+
+  function secToTime(sec) {
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = Math.floor(sec % 60);
+    return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  }
+
+  function hasStreetNumber(str) {
+    return /^\s*\d+\s*(?:bis|ter|quater)?\b/i.test(str.trim()) ||
+      /\b\d+\s*(?:bis|ter|quater)?\s+(?:rue|avenue|av|boulevard|bd|chemin|impasse|place|quai|route|all[ée]e)\b/i.test(str);
+  }
+
+  function extractStreetNameOnly(str) {
+    const m = str.match(/\b((?:rue|avenue|av|boulevard|bd|chemin|impasse|place|quai|route|all[ée]e)\s+[^,]+)/i);
+    return m ? m[1].trim() : null;
+  }
+
+  function buildAddressCandidates(address) {
+    const base = address.trim();
+    const candidates = [];
+
+    const cleaned = base
+      .replace(/\b(ZAC|Z\.A\.C\.|ZI|Z\.I\.|ZA|Z\.A\.)\s+[^,]+/gi, '')
+      .replace(/\b(RDC|B[AÂ]T\.?\s*\w*|APP\.?\s*\w*|LOG)\b/gi, '')
+      .replace(/,\s*,/g, ',')
+      .replace(/\s+,/g, ',')
+      .replace(/,\s*$/g, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+
+    const cpCityMatch = cleaned.match(/(\b\d{5}\s+[A-Za-zÀ-ÿ\s'-]+)/);
+    const cpMatch = cleaned.match(/\b(\d{5})\b/);
+    const cityOnlyMatch = cleaned.match(/\b\d{5}\s+([A-Za-zÀ-ÿ\s'-]+)/);
+    const cpCity = cpCityMatch ? cpCityMatch[1].trim() : '';
+    const cp = cpMatch ? cpMatch[1].trim() : '';
+    const cityOnly = cityOnlyMatch ? cityOnlyMatch[1].trim() : '';
+
+    if (!hasStreetNumber(cleaned)) {
+      const streetOnly = extractStreetNameOnly(cleaned);
+      if (streetOnly && cpCity) {
+        candidates.push(`${streetOnly}, ${cpCity}`);
+      } else if (streetOnly) {
+        candidates.push(streetOnly);
+      }
+    }
+
+    candidates.push(base);
+    if (cleaned && !candidates.includes(cleaned)) candidates.push(cleaned);
+
+    const streetMatch = cleaned.match(/(\d+\s+(?:bis|ter)?\s*(?:rue|avenue|av|boulevard|bd|chemin|impasse|place|quai|route|all[ée]e)[^,]*)/i);
+    if (streetMatch && cpCity) {
+      const shortAddr = `${streetMatch[1].trim()}, ${cpCity}`;
+      if (!candidates.includes(shortAddr)) candidates.push(shortAddr);
+    }
+
+    // Repli sur la rue sans numéro + commune si le numéro exact n'est pas dans la base
+    const anyStreet = extractStreetNameOnly(cleaned);
+    if (anyStreet && cityOnly) {
+      const stCity = `${anyStreet}, ${cityOnly}`;
+      if (!candidates.includes(stCity)) candidates.push(stCity);
+    }
+
+    if (cpCity && !candidates.includes(cpCity)) candidates.push(cpCity);
+    if (cityOnly && !candidates.includes(cityOnly)) candidates.push(cityOnly);
+    if (cp && !candidates.includes(cp)) candidates.push(cp);
+
+    return candidates.map(c => c.toLowerCase().includes('france') ? c : `${c}, France`);
+  }
+
+  async function queryBanFrance(q) {
+    try {
+      const cleanQ = q.replace(/,\s*France$/i, '').trim();
+      const url = `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(cleanQ)}&limit=1`;
+      const resp = await fetch(url);
+      if (!resp.ok) return null;
+      const data = await resp.json();
+      const feat = data && data.features && data.features[0];
+      if (!feat || !feat.geometry || !Array.isArray(feat.geometry.coordinates)) return null;
+      const [lon, lat] = feat.geometry.coordinates;
+      if (typeof lat === 'number' && typeof lon === 'number' && !Number.isNaN(lat) && !Number.isNaN(lon)) {
+        return { lat, lon };
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  async function queryNominatim(query, expectStreetMidpoint) {
+    try {
+      const limit = expectStreetMidpoint ? 10 : 1;
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=${limit}&countrycodes=fr&q=${encodeURIComponent(query)}`;
+      const resp = await fetch(url, { headers: { 'Accept-Language': 'fr' } });
+      if (!resp.ok) return null;
+      const data = await resp.json();
+      await new Promise(r => setTimeout(r, 850));
+
+      if (!data || !data.length) return null;
+
+      if (expectStreetMidpoint) {
+        const wayOrRoad = data.find(item =>
+          item.osm_type === 'way' ||
+          item.class === 'highway' ||
+          (item.boundingbox && Array.isArray(item.boundingbox) && item.boundingbox.length === 4)
+        ) || data[0];
+
+        if (wayOrRoad.boundingbox && Array.isArray(wayOrRoad.boundingbox) && wayOrRoad.boundingbox.length === 4) {
+          const [south, north, west, east] = wayOrRoad.boundingbox.map(Number);
+          const midLat = (south + north) / 2;
+          const midLon = (west + east) / 2;
+          if (!Number.isNaN(midLat) && !Number.isNaN(midLon)) {
+            return { lat: midLat, lon: midLon };
+          }
+        }
+        return { lat: parseFloat(wayOrRoad.lat), lon: parseFloat(wayOrRoad.lon) };
+      }
+
+      return { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon) };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // Repli déterministe autour du secteur Flévy / Sarreguemines (57) si les deux APIs externes sont indisponibles
+  function fallbackSectorCoord(address) {
+    const s = address.toUpperCase();
+    let base = { lat: 49.266, lon: 6.197 }; // Flévy (57365)
+    if (s.includes('57915') || s.includes('57145') || s.includes('WOUSTVILLER')) base = { lat: 49.076, lon: 7.011 };
+    else if (s.includes('57905') || s.includes('SARREINSMING')) base = { lat: 49.092, lon: 7.081 };
+    else if (s.includes('REMELFING') || s.includes('RÉMELFING')) base = { lat: 49.095, lon: 7.046 };
+    else if (s.includes('57910') || s.includes('NEUFGRANGE')) base = { lat: 49.055, lon: 7.043 };
+    else if (s.includes('WITTRING')) base = { lat: 49.048, lon: 7.122 };
+    else if (s.includes('57200') || s.includes('SARREGUEMINES')) base = { lat: 49.110, lon: 7.068 };
+
+    let hash = 0;
+    for (let i = 0; i < address.length; i++) hash = ((hash << 5) - hash + address.charCodeAt(i)) | 0;
+    const jitterLat = ((hash % 100) / 100) * 0.008;
+    const jitterLon = (((hash >> 8) % 100) / 100) * 0.010;
+    return { lat: +(base.lat + jitterLat).toFixed(6), lon: +(base.lon + jitterLon).toFixed(6) };
+  }
+
+  async function geocodeAddress(address) {
+    const primaryKey = (address.toLowerCase().includes('france') ? address.trim() : `${address.trim()}, France`).toLowerCase();
+    if (geoCache[primaryKey]) return geoCache[primaryKey];
+
+    const noNumber = !hasStreetNumber(address);
+    const candidates = buildAddressCandidates(address);
+
+    for (let idx = 0; idx < candidates.length; idx++) {
+      const q = candidates[idx];
+      const k = q.toLowerCase();
+      if (geoCache[k]) {
+        geoCache[primaryKey] = geoCache[k];
+        localStorage.setItem('kml_geocache_v1', JSON.stringify(geoCache));
+        return geoCache[k];
+      }
+
+      // 1) Base Adresse Nationale (BAN France — très rapide et précise sur les adresses/rues FR)
+      let coord = await queryBanFrance(q);
+
+      // 2) OpenStreetMap Nominatim (avec milieu de rue si pas de numéro)
+      if (!coord) {
+        const isStreetQuery = noNumber && idx === 0 && extractStreetNameOnly(q) !== null;
+        coord = await queryNominatim(q, isStreetQuery);
+      }
+
+      if (coord && !Number.isNaN(coord.lat) && !Number.isNaN(coord.lon)) {
+        geoCache[primaryKey] = coord;
+        geoCache[k] = coord;
+        localStorage.setItem('kml_geocache_v1', JSON.stringify(geoCache));
+        return coord;
+      }
+    }
+
+    // Ne jamais bloquer toute une tournée de 50 colis à cause d'une adresse non indexée
+    const fallback = fallbackSectorCoord(address);
+    geoCache[primaryKey] = fallback;
+    localStorage.setItem('kml_geocache_v1', JSON.stringify(geoCache));
+    return fallback;
+  }
+
+  function haversineMeters(a, b) {
+    const R = 6371000;
+    const toRad = d => d * Math.PI / 180;
+    const dLat = toRad(b.lat - a.lat);
+    const dLon = toRad(b.lon - a.lon);
+    const x = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+  }
+
+  async function buildMatrices(coords, vUrbain, vRoute, vAutoroute) {
+    const n = coords.length;
+    const coordStr = coords.map(c => `${c.lon.toFixed(6)},${c.lat.toFixed(6)}`).join(';');
+    try {
+      const url = `https://router.project-osrm.org/table/v1/driving/${coordStr}?annotations=distance,duration`;
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error("OSRM HTTP error");
+      const data = await resp.json();
+      if (data.code !== 'Ok') throw new Error("OSRM status not Ok");
+      return parseOsrmTable(data, n, vUrbain, vRoute, vAutoroute);
+    } catch (_) {
+      const distM = Array.from({ length: n }, () => Array(n).fill(0));
+      const timeS = Array.from({ length: n }, () => Array(n).fill(0));
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+          if (i === j) continue;
+          const d = Math.round(haversineMeters(coords[i], coords[j]) * 1.25);
+          const vEff = d > 15000 ? vRoute : vUrbain;
+          distM[i][j] = d;
+          timeS[i][j] = Math.round((d / 1000) / Math.max(vEff, 15) * 3600);
+        }
+      }
+      return { distM, timeS };
+    }
+  }
+
+  function parseOsrmTable(data, n, vUrbain, vRoute, vAutoroute) {
+
+    const distM = Array.from({ length: n }, () => Array(n).fill(0));
+    const timeS = Array.from({ length: n }, () => Array(n).fill(0));
+
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        if (i === j) continue;
+        const d = data.distances[i][j] || 0;
+        const tOsm = data.durations[i][j] || 1;
+        if (d <= 0) continue;
+
+        const vOsm = (d / 1000) / (tOsm / 3600);
+        let vEff;
+        if (vOsm > 95) vEff = Math.min(vOsm, vAutoroute);
+        else if (vOsm > 55) vEff = Math.min(vOsm, vRoute);
+        else vEff = Math.min(vOsm, vUrbain);
+
+        vEff = Math.max(vEff, 15);
+        distM[i][j] = Math.round(d);
+        timeS[i][j] = Math.round((d / 1000) / vEff * 3600);
+      }
+    }
+    return { distM, timeS };
+  }
+
+  function optimizeSequence(mergedStops, distM, timeS, startSec, serviceSec) {
+    const n = mergedStops.length;
+    const unvisited = new Set(Array.from({ length: n }, (_, i) => i + 1));
+    const order = [];
+    let currNode = 0;
+    let currTime = startSec;
+
+    const T_09H = 9 * 3600;
+    const T_12H = 12 * 3600;
+    const T_14H = 14 * 3600;
+    const T_18H = 18 * 3600;
+
+    function evaluateCandidate(nodeIdx, fromNode, nowSec) {
+      const st = mergedStops[nodeIdx - 1];
+      const travel = timeS[fromNode][nodeIdx];
+      const distKm = distM[fromNode][nodeIdx] / 1000;
+      let eta = nowSec + travel;
+
+      if (st.type === 'Pro' && eta < T_09H) {
+        eta = T_09H;
+      }
+
+      const is12 = st.commit === '12:00';
+      const isPro = st.type === 'Pro';
+      const canMake12 = is12 && eta <= T_12H;
+      const inLunchBreak = isPro && (eta > T_12H && eta < T_14H);
+      const after18 = eta > T_18H;
+
+      let tier = 3;
+      if (canMake12) tier = 1;
+      else if (isPro && !inLunchBreak && !after18) tier = 2;
+      else tier = 3;
+
+      let urgencyPenalty = 0;
+      if (tier === 1) {
+        const slack = Math.max(0, T_12H - eta);
+        urgencyPenalty = distKm * 120 - (14400 - slack) * 0.02;
+      } else if (tier === 2) {
+        urgencyPenalty = (eta <= T_12H) ? (distKm * 100 - (T_12H - eta) * 0.01) : (distKm * 100);
+      } else {
+        urgencyPenalty = distKm * 100 + (inLunchBreak ? 2500 : 0);
+      }
+
+      return { nodeIdx, tier, score: tier * 1_000_000 + urgencyPenalty };
+    }
+
+    while (unvisited.size > 0) {
+      let best = null;
+      for (const cand of unvisited) {
+        const res = evaluateCandidate(cand, currNode, currTime);
+        if (!best || res.score < best.score) best = res;
+      }
+      order.push(best.nodeIdx);
+      unvisited.delete(best.nodeIdx);
+      const st = mergedStops[best.nodeIdx - 1];
+      let eta = currTime + timeS[currNode][best.nodeIdx];
+      if (st.type === 'Pro' && eta < T_09H) eta = T_09H;
+      currTime = eta + (st.stopServiceSec || serviceSec);
+      currNode = best.nodeIdx;
+    }
+
+    function computeTotalCost(seq) {
+      let t = startSec, prev = 0, totalKm = 0, missed12 = 0, missedPro = 0, missed18 = 0;
+      for (const node of seq) {
+        const st = mergedStops[node - 1];
+        t += timeS[prev][node];
+        if (st.type === 'Pro' && t < T_09H) t = T_09H;
+        totalKm += distM[prev][node] / 1000;
+        if (st.commit === '12:00' && t > T_12H) missed12++;
+        if (st.type === 'Pro' && ((t > T_12H && t < T_14H) || t > T_18H)) missedPro++;
+        if (t > T_18H) missed18++;
+        t += (st.stopServiceSec || serviceSec);
+        prev = node;
+      }
+      totalKm += distM[prev][0] / 1000;
+      return missed12 * 10_000_000 + missedPro * 500_000 + missed18 * 1_000_000 + totalKm;
+    }
+
+    let improved = true;
+    let bestCost = computeTotalCost(order);
+    while (improved) {
+      improved = false;
+      for (let i = 0; i < order.length - 1; i++) {
+        for (let k = i + 1; k < order.length; k++) {
+          const cand = [...order.slice(0, i), ...order.slice(i, k + 1).reverse(), ...order.slice(k + 1)];
+          const c = computeTotalCost(cand);
+          if (c + 0.01 < bestCost) {
+            bestCost = c;
+            order.splice(0, order.length, ...cand);
+            improved = true;
+          }
+        }
+      }
+    }
+    return order;
+  }
+
+  async function runOptimization() {
+    if (!stops.length) {
+      alert("Ajoutez au moins un point de livraison avant de calculer.");
+      return;
+    }
+
+    const progress = document.getElementById('progressBox');
+    progress.style.display = 'block';
+    progress.style.background = '#fffbeb';
+    progress.style.color = '#92400e';
+    document.getElementById('resultCard').style.display = 'none';
+
+    try {
+      const depotAddr = document.getElementById('depotAddr').value.trim();
+      const startSec = timeToSec(document.getElementById('startTime').value || '08:00');
+      const serviceSec = parseInt(document.getElementById('serviceSec').value || '55', 10);
+      const vUrbain = parseFloat(document.getElementById('vUrbain').value || '50');
+      const vRoute = parseFloat(document.getElementById('vRoute').value || '90');
+      const vAutoroute = parseFloat(document.getElementById('vAutoroute').value || '120');
+
+      const groupedMap = new Map();
+      for (const s of stops) {
+        const key = s.address.toLowerCase();
+        if (!groupedMap.has(key)) {
+          groupedMap.set(key, {
+            address: s.address,
+            trackings: [s.tracking],
+            names: s.customerName ? [s.customerName] : [],
+            pkgCount: 1,
+            type: s.type,
+            commit: s.commit
+          });
+        } else {
+          const g = groupedMap.get(key);
+          g.trackings.push(s.tracking);
+          g.pkgCount += 1;
+          if (s.customerName && !g.names.includes(s.customerName)) g.names.push(s.customerName);
+          if (s.commit === '12:00') g.commit = '12:00';
+          if (s.type === 'Pro') g.type = 'Pro';
+        }
+      }
+      const mergedStops = Array.from(groupedMap.values()).map(g => ({
+        ...g,
+        tracking: g.trackings.join(' / '),
+        customerName: g.names.join(' / '),
+        stopServiceSec: getStopServiceSec(g.pkgCount, serviceSec)
+      }));
+
+      progress.textContent = `1/3 — Géocodage OpenStreetMap du dépôt...`;
+      const coords = [await geocodeAddress(depotAddr)];
+
+      for (let i = 0; i < mergedStops.length; i++) {
+        progress.textContent = `1/3 — Géocodage adresse ${i + 1}/${mergedStops.length} : ${mergedStops[i].address}`;
+        coords.push(await geocodeAddress(mergedStops[i].address));
+      }
+
+      progress.textContent = `2/3 — Calcul des distances & temps OSM (40 / 75 / 120 km/h)...`;
+      const { distM, timeS } = await buildMatrices(coords, vUrbain, vRoute, vAutoroute);
+
+      progress.textContent = `3/3 — Optimisation de la tournée (12h00 > Pro > Km)...`;
+      const seq = optimizeSequence(mergedStops, distM, timeS, startSec, serviceSec);
+
+      lastOptContext = {
+        mergedStops,
+        seq: [...seq],
+        coords,
+        distM,
+        timeS,
+        depotAddr,
+        startSec,
+        serviceSec,
+        paramsKey: `${vUrbain}|${vRoute}|${vAutoroute}`
+      };
+
+      const { route, totalKm, bascules } = evaluateSequenceRoute(
+        mergedStops,
+        lastOptContext.seq,
+        distM,
+        timeS,
+        depotAddr,
+        startSec,
+        serviceSec
+      );
+
+      lastOptimizedRoute = route;
+      renderResult(route, mergedStops.length, totalKm, bascules, true);
+      progress.style.display = 'none';
+
+      trackEvent('optimize_run', {
+        stops_count: mergedStops.length,
+        total_km: totalKm.toFixed(1),
+        bascules: bascules
+      });
+    } catch (err) {
+      progress.style.background = '#fee2e2';
+      progress.style.color = '#991b1b';
+      progress.textContent = '❌ Erreur : ' + err.message;
+    }
+  }
+
+
+  function evaluateSequenceRoute(mergedStops, seqIndices, distM, timeS, depotAddr, startSec, serviceSec) {
+    const T_09H = 9 * 3600;
+    const T_12H = 12 * 3600;
+    const T_14H = 14 * 3600;
+    const T_18H = 18 * 3600;
+
+    const route = [];
+    let currTime = startSec, prevNode = 0, totalKm = 0, bascules = 0;
+
+    route.push({
+      ordre: 'DÉPART', tracking: '-', adresse: depotAddr, type: 'Agence', commit: '-',
+      eta: secToTime(currTime), depart: secToTime(currTime), distKm: 0, statut: 'OK'
+    });
+
+    seqIndices.forEach((nodeIdx, idx) => {
+      const st = mergedStops[nodeIdx - 1];
+      currTime += timeS[prevNode][nodeIdx];
+      if (st.type === 'Pro' && currTime < T_09H) currTime = T_09H;
+      const distStep = +(distM[prevNode][nodeIdx] / 1000).toFixed(2);
+      totalKm += distStep;
+
+      let statut = 'OK';
+      if (st.commit === '12:00' && currTime > T_12H) {
+        statut = 'Bascule Lambda (12h dépassé)'; bascules++;
+      } else if (st.type === 'Pro' && currTime > T_12H && currTime < T_14H) {
+        statut = 'Bascule Lambda (Pro fermé 12h-14h)'; bascules++;
+      } else if (currTime > T_18H) {
+        statut = 'Hors délai 18h00'; bascules++;
+      }
+
+      const stepSec = st.stopServiceSec || getStopServiceSec(st.pkgCount, serviceSec);
+      const depTime = currTime + stepSec;
+      route.push({
+        ordre: idx + 1,
+        nodeIdx,
+        tracking: st.tracking,
+        customerName: st.customerName || '',
+        adresse: st.address,
+        type: st.type,
+        commit: st.commit,
+        pkgCount: st.pkgCount || 1,
+        stopServiceSec: stepSec,
+        eta: secToTime(currTime),
+        depart: secToTime(depTime),
+        distKm: distStep,
+        statut
+      });
+      currTime = depTime;
+      prevNode = nodeIdx;
+    });
+
+    const distRet = +(distM[prevNode][0] / 1000).toFixed(2);
+    totalKm += distRet;
+    currTime += timeS[prevNode][0];
+    route.push({
+      ordre: 'RETOUR', tracking: '-', adresse: depotAddr, type: 'Agence', commit: '-',
+      eta: secToTime(currTime), depart: '-', distKm: distRet, statut: 'OK'
+    });
+
+    return { route, totalKm, bascules };
+  }
+
+  let dragFromIdx = null;
+  let touchDragState = null;
+
+  function reorderRouteStops(fromIdx, toIdx) {
+    if (!lastOptContext) return;
+    const seq = lastOptContext.seq;
+    if (fromIdx < 0 || fromIdx >= seq.length || toIdx < 0 || toIdx >= seq.length || fromIdx === toIdx) return;
+    const [moved] = seq.splice(fromIdx, 1);
+    seq.splice(toIdx, 0, moved);
+    recalculateFromCurrentOrder(false);
+  }
+
+  function moveRouteStop(stepIndex, direction) {
+    reorderRouteStops(stepIndex, stepIndex + direction);
+  }
+
+  function moveRouteStopToPos(stepIndex, newPos1Based) {
+    if (!lastOptContext) return;
+    const seq = lastOptContext.seq;
+    const toIdx = Math.max(0, Math.min(seq.length - 1, (parseInt(newPos1Based, 10) || (stepIndex + 1)) - 1));
+    reorderRouteStops(stepIndex, toIdx);
+  }
+
+  function handleDragStart(e, idx) {
+    dragFromIdx = idx;
+    if (e.dataTransfer) {
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', String(idx));
+    }
+    if (e.currentTarget) {
+      e.currentTarget.classList.add('dragging');
+    }
+  }
+
+  function handleDragOver(e, idx) {
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    document.querySelectorAll('.route-step.drag-over').forEach(el => {
+      if (Number(el.dataset.stepIdx) !== idx) el.classList.remove('drag-over');
+    });
+    if (e.currentTarget && Number(e.currentTarget.dataset.stepIdx) !== dragFromIdx) {
+      e.currentTarget.classList.add('drag-over');
+    }
+  }
+
+  function handleDrop(e, targetIdx) {
+    e.preventDefault();
+    const fromIdx = dragFromIdx !== null ? dragFromIdx : parseInt((e.dataTransfer && e.dataTransfer.getData('text/plain')) || '-1', 10);
+    document.querySelectorAll('.route-step').forEach(el => el.classList.remove('dragging', 'drag-over'));
+    dragFromIdx = null;
+    if (fromIdx >= 0 && fromIdx !== targetIdx) {
+      reorderRouteStops(fromIdx, targetIdx);
+    }
+  }
+
+  function handleDragEnd() {
+    document.querySelectorAll('.route-step').forEach(el => el.classList.remove('dragging', 'drag-over'));
+    dragFromIdx = null;
+  }
+
+  function handleTouchStart(e, idx) {
+    if (!e.touches || !e.touches.length) return;
+    const rowEl = e.currentTarget.closest('.route-step');
+    if (rowEl) rowEl.classList.add('dragging');
+    touchDragState = { fromIdx: idx, overIdx: idx, rowEl };
+  }
+
+  function handleTouchMove(e) {
+    if (!touchDragState || !e.touches || !e.touches.length) return;
+    e.preventDefault();
+    const touch = e.touches[0];
+    const targetEl = document.elementFromPoint(touch.clientX, touch.clientY);
+    const stepRow = targetEl ? targetEl.closest('.route-step[data-step-idx]') : null;
+    document.querySelectorAll('.route-step.drag-over').forEach(el => el.classList.remove('drag-over'));
+    if (stepRow) {
+      const overIdx = parseInt(stepRow.dataset.stepIdx, 10);
+      touchDragState.overIdx = overIdx;
+      if (overIdx !== touchDragState.fromIdx) {
+        stepRow.classList.add('drag-over');
+      }
+    }
+  }
+
+  function handleTouchEnd() {
+    if (!touchDragState) return;
+    const { fromIdx, overIdx } = touchDragState;
+    document.querySelectorAll('.route-step').forEach(el => el.classList.remove('dragging', 'drag-over'));
+    touchDragState = null;
+    if (fromIdx >= 0 && overIdx >= 0 && fromIdx !== overIdx) {
+      reorderRouteStops(fromIdx, overIdx);
+    }
+  }
+
+  async function recalculateFromCurrentOrder(scrollToResult = false) {
+    if (!lastOptContext) {
+      await runOptimization();
+      return;
+    }
+    const depotAddr = document.getElementById('depotAddr').value.trim();
+    const startSec = timeToSec(document.getElementById('startTime').value || '08:00');
+    const serviceSec = parseInt(document.getElementById('serviceSec').value || '90', 10);
+    const vUrbain = parseFloat(document.getElementById('vUrbain').value || '40');
+    const vRoute = parseFloat(document.getElementById('vRoute').value || '75');
+    const vAutoroute = parseFloat(document.getElementById('vAutoroute').value || '120');
+
+    lastOptContext.depotAddr = depotAddr;
+    lastOptContext.startSec = startSec;
+    lastOptContext.serviceSec = serviceSec;
+
+    // Si les vitesses ou paramètres ont changé, recalculer les matrices de temps
+    const paramsKey = `${vUrbain}|${vRoute}|${vAutoroute}`;
+    if (lastOptContext.paramsKey !== paramsKey && lastOptContext.coords) {
+      const matrices = await buildMatrices(lastOptContext.coords, vUrbain, vRoute, vAutoroute);
+      lastOptContext.distM = matrices.distM;
+      lastOptContext.timeS = matrices.timeS;
+      lastOptContext.paramsKey = paramsKey;
+    }
+
+    const { route, totalKm, bascules } = evaluateSequenceRoute(
+      lastOptContext.mergedStops,
+      lastOptContext.seq,
+      lastOptContext.distM,
+      lastOptContext.timeS,
+      depotAddr,
+      startSec,
+      serviceSec
+    );
+    lastOptimizedRoute = route;
+    renderResult(route, lastOptContext.mergedStops.length, totalKm, bascules, scrollToResult);
+    trackEvent('manual_reorder_recalc', {
+      stops_count: lastOptContext.mergedStops.length,
+      total_km: totalKm.toFixed(1),
+      bascules
+    });
+  }
+
+  function renderResult(route, nbStops, totalKm, bascules, shouldScroll = false) {
+    document.getElementById('kpiStops').textContent = nbStops;
+    document.getElementById('kpiKm').textContent = totalKm.toFixed(1) + ' km';
+    document.getElementById('kpiBascules').textContent = bascules;
+
+    const totalSteps = lastOptContext ? lastOptContext.seq.length : nbStops;
+    const out = document.getElementById('routeOutput');
+
+    const controlsHtml = `
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px 10px; margin-bottom:10px;">
+        <span style="font-size:0.78rem; color:var(--muted); font-weight:600;">
+          ✋ Glissez-déposez un arrêt (poignée ☰), utilisez ▲ / ▼ ou la position, puis recalculez :
+        </span>
+        <button type="button" class="btn-outline" style="width:auto; padding:6px 10px; font-size:0.8rem;" onclick="recalculateFromCurrentOrder(false)">
+          🔄 Recalculer
+        </button>
+      </div>
+    `;
+
+    out.innerHTML = controlsHtml + route.map(r => {
+      const isDepot = r.ordre === 'DÉPART' || r.ordre === 'RETOUR';
+      const isOk = r.statut === 'OK';
+      const stepIdx = typeof r.ordre === 'number' ? (r.ordre - 1) : -1;
+      const moveButtons = !isDepot && stepIdx >= 0 ? `
+        <div style="display:flex; align-items:center; gap:4px;">
+          <span class="drag-handle" title="Glisser-déposer" ontouchstart="handleTouchStart(event, ${stepIdx})" ontouchmove="handleTouchMove(event)" ontouchend="handleTouchEnd(event)" ontouchcancel="handleTouchEnd(event)">☰</span>
+          <button type="button" class="btn-outline" style="width:auto; padding:3px 7px; font-size:0.75rem;" ${stepIdx === 0 ? 'disabled' : ''} onclick="moveRouteStop(${stepIdx}, -1)" title="Monter">▲</button>
+          <button type="button" class="btn-outline" style="width:auto; padding:3px 7px; font-size:0.75rem;" ${stepIdx === totalSteps - 1 ? 'disabled' : ''} onclick="moveRouteStop(${stepIdx}, 1)" title="Descendre">▼</button>
+          <input type="number" min="1" max="${totalSteps}" value="${r.ordre}" style="width:48px; padding:3px 5px; font-size:0.78rem; text-align:center;" onchange="moveRouteStopToPos(${stepIdx}, this.value)" title="Position souhaitée" />
+        </div>
+      ` : '';
+
+      const dragAttrs = !isDepot && stepIdx >= 0
+        ? `draggable="true" data-step-idx="${stepIdx}" ondragstart="handleDragStart(event, ${stepIdx})" ondragover="handleDragOver(event, ${stepIdx})" ondrop="handleDrop(event, ${stepIdx})" ondragend="handleDragEnd(event)"`
+        : '';
+
+      return `
+        <div class="route-step" ${dragAttrs} style="${isDepot ? 'background:#f8fafc;' : ''}">
+          <div class="step-num ${isDepot ? 'depot' : ''}">${r.ordre}</div>
+          <div class="step-body">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span class="step-eta">ETA ${r.eta}</span>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span class="step-dep">${r.depart !== '-' ? 'Départ ' + r.depart : ''} • ${r.distKm} km</span>
+                ${moveButtons}
+              </div>
+            </div>
+            <div style="font-weight:700; font-size:0.92rem; margin:3px 0;">
+              ${escapeHtml(r.adresse)}
+              ${(!isDepot && r.type === 'Pro' && r.customerName) ? `<span style="color:#1e40af; font-weight:800;"> • ${escapeHtml(r.customerName)}</span>` : ''}
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; font-size:0.78rem;">
+              ${!isDepot ? `<span class="pill ${r.commit === '12:00' ? 'pill-12' : 'pill-18'}">${r.commit}</span>` : ''}
+              ${!isDepot ? `<span class="pill ${r.type === 'Pro' ? 'pill-pro' : 'pill-part'}">${r.type}${r.type === 'Pro' && r.customerName ? ' (' + escapeHtml(r.customerName) + ')' : ''}</span>` : ''}
+              <span class="pill ${isOk ? 'pill-ok' : 'pill-warn'}">${r.statut}</span>
+              ${!isDepot ? `<span style="color:var(--muted);">${escapeHtml(r.tracking)}</span>` : ''}
+              ${!isDepot && r.pkgCount > 1 ? `<span class="pill pill-18">${r.pkgCount} colis • ${r.stopServiceSec}s</span>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const resCard = document.getElementById('resultCard');
+    resCard.style.display = 'block';
+    if (shouldScroll) {
+      resCard.scrollIntoView({ behavior: 'smooth' });
+    }
+  }
+
+  function exportExcel() {
+    if (!lastOptimizedRoute.length) return;
+    const rows = [
+      ["Ordre", "Tracking ID", "Nom Pro / Destinataire", "Adresse", "Type", "Commit", "ETA (Arrivée)", "Départ Point (+Arrêt)", "Distance Étape (km)", "Statut Priorité"],
+      ...lastOptimizedRoute.map(r => [r.ordre, r.tracking, r.type === 'Pro' ? (r.customerName || '') : '', r.adresse, r.type, r.commit, r.eta, r.depart, r.distKm, r.statut])
+    ];
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Tournee_Optimisee");
+    XLSX.writeFile(wb, "route_optimizer_kml.xlsx");
+    trackEvent('excel_export', { rows_count: lastOptimizedRoute.length });
+  }
+
+  function exportPdf() {
+    if (!lastOptimizedRoute.length) return;
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+      alert("Module PDF en cours de chargement. Réessayez dans un instant.");
+      return;
+    }
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+    const prof = DRIVER_PROFILES[getDriverProfileKey()] || DRIVER_PROFILES.standard;
+    const driverLabel = (localStorage.getItem('kml_driver_label') || '').trim();
+    const nbStops = document.getElementById('kpiStops').textContent || String(Math.max(0, lastOptimizedRoute.length - 2));
+    const totalKm = document.getElementById('kpiKm').textContent || '0 km';
+    const bascules = document.getElementById('kpiBascules').textContent || '0';
+    const nowStr = new Date().toLocaleString('fr-FR');
+
+    // En-tête bleu marine
+    doc.setFillColor(15, 23, 42);
+    doc.rect(0, 0, 210, 24, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(14);
+    doc.text('Route optimizer by Kml — Feuille de route', 12, 11);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.setTextColor(203, 213, 225);
+    const subLine = `Généré le ${nowStr}${driverLabel ? '  |  Chauffeur : ' + driverLabel : ''}  |  Profil : ${prof.label} (${prof.sec}s/pt)`;
+    doc.text(subLine, 12, 18);
+
+    // Résumé KPI
+    doc.setFillColor(239, 246, 255);
+    doc.setDrawColor(191, 219, 254);
+    doc.roundedRect(12, 28, 186, 13, 2, 2, 'FD');
+    doc.setTextColor(15, 23, 42);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.5);
+    doc.text(`Arrêts : ${nbStops}`, 18, 36);
+    doc.text(`Distance totale : ${totalKm}`, 68, 36);
+    doc.text(`Bascules Lambda : ${bascules}`, 138, 36);
+
+    // Tableau des étapes
+    const tableHead = [[
+      '#',
+      'ETA',
+      'Départ',
+      'Adresse & Destinataire',
+      'Type / Commit',
+      'Km',
+      'Statut',
+      'Tracking'
+    ]];
+
+    const tableBody = lastOptimizedRoute.map(r => {
+      const isDepot = r.ordre === 'DÉPART' || r.ordre === 'RETOUR';
+      const addrFull = (!isDepot && r.type === 'Pro' && r.customerName)
+        ? `${r.adresse}\n[${r.customerName}]`
+        : r.adresse;
+      const typeCommit = isDepot ? 'Agence' : `${r.type} • ${r.commit}${r.pkgCount > 1 ? ' (' + r.pkgCount + ' colis)' : ''}`;
+      return [
+        String(r.ordre),
+        r.eta || '-',
+        r.depart || '-',
+        addrFull,
+        typeCommit,
+        `${r.distKm} km`,
+        r.statut || 'OK',
+        r.tracking || '-'
+      ];
+    });
+
+    doc.autoTable({
+      startY: 45,
+      head: tableHead,
+      body: tableBody,
+      margin: { left: 12, right: 12, bottom: 26 },
+      styles: {
+        font: 'helvetica',
+        fontSize: 7.5,
+        cellPadding: 2.2,
+        textColor: [30, 41, 59],
+        lineColor: [226, 232, 240],
+        lineWidth: 0.2,
+        overflow: 'linebreak'
+      },
+      headStyles: {
+        fillColor: [15, 76, 129],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+        fontSize: 7.5
+      },
+      alternateRowStyles: {
+        fillColor: [248, 250, 252]
+      },
+      columnStyles: {
+        0: { cellWidth: 13, fontStyle: 'bold', halign: 'center' },
+        1: { cellWidth: 16, fontStyle: 'bold' },
+        2: { cellWidth: 16 },
+        3: { cellWidth: 58 },
+        4: { cellWidth: 26 },
+        5: { cellWidth: 14, halign: 'right' },
+        6: { cellWidth: 23 },
+        7: { cellWidth: 20 }
+      },
+      didParseCell: function(data) {
+        if (data.section === 'body') {
+          const ord = data.row.raw[0];
+          if (ord === 'DÉPART' || ord === 'RETOUR') {
+            data.cell.styles.fillColor = [226, 232, 240];
+            data.cell.styles.fontStyle = 'bold';
+          }
+          if (data.column.index === 6 && data.cell.raw !== 'OK') {
+            data.cell.styles.textColor = [153, 27, 27];
+            data.cell.styles.fontStyle = 'bold';
+          }
+        }
+      },
+      didDrawPage: function(data) {
+        const pageH = doc.internal.pageSize.getHeight();
+        doc.setFontSize(6.8);
+        doc.setTextColor(124, 45, 18);
+        const disclaimer =
+          "Avertissement : données fournies à titre consultatif pour aider à la décision. L'outil peut comporter des erreurs ; l'utilisateur reste seul responsable et doit respecter strictement la réglementation routière.";
+        const splitDisc = doc.splitTextToSize(disclaimer, 186);
+        doc.text(splitDisc, 12, pageH - 13);
+        doc.setTextColor(100, 116, 139);
+        doc.text(`Page ${data.pageNumber}`, 198, pageH - 5, { align: 'right' });
+      }
+    });
+
+    const dateTag = new Date().toISOString().slice(0, 10);
+    const safeDriver = driverLabel ? '_' + driverLabel.replace(/[^a-zA-Z0-9_-]/g, '_') : '';
+    const fileName = `tournee_kml_${dateTag}${safeDriver}.pdf`;
+    doc.save(fileName);
+    trackEvent('pdf_export', { rows_count: lastOptimizedRoute.length, filename: fileName });
+  }
+
+  renderStops();
+</script>
+</body>
+</html>
+PE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
