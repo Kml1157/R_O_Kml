@@ -1093,6 +1093,13 @@ textarea {
     }
   }
 
+  function toggleStopCommit(idx) {
+    const st = stops[idx];
+    if (!st) return;
+    st.commit = st.commit === '12:00' ? '18:00' : '12:00';
+    saveStops();
+  }
+
   function toggleStopType(idx) {
     const st = stops[idx];
     if (!st) return;
@@ -1116,7 +1123,7 @@ textarea {
         <div class="stop-info">
           <div class="stop-addr">${i + 1}. ${escapeHtml(s.address)}</div>
           <div class="stop-meta">
-            <span class="pill ${s.commit === '12:00' ? 'pill-12' : 'pill-18'}">${s.commit}</span>
+            <button type="button" class="pill ${s.commit === '12:00' ? 'pill-12' : 'pill-18'}" style="border:none; cursor:pointer;" onclick="toggleStopCommit(${i})" title="Cliquer pour basculer 12:00 / 18:00">${s.commit} \u21bb</button>
             <button type="button" class="pill ${s.type === 'Pro' ? 'pill-pro' : 'pill-part'}" style="border:none; cursor:pointer;" onclick="toggleStopType(${i})" title="Cliquer pour basculer Pro / Particulier">
               ${s.type === 'Pro' ? '🏢 Pro' : '🏠 Particulier'}${s.type === 'Pro' && s.customerName ? ' — ' + escapeHtml(s.customerName) : ''} ↻
             </button>
