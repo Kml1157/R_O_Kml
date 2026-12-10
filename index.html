@@ -1132,6 +1132,44 @@ textarea {
     return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
   }
 
+  function detectRecipientType(recipientBlock, streetLine, cpCity, fullFilteredText) {
+    const sample = `${recipientBlock} ${streetLine} ${cpCity}`.trim();
+    const upper = sample.toUpperCase();
+
+    const strongProPatterns = [
+      /\b(?:SARL|EURL|SAS|SASU|SA|SNC|SCI|SELARL|SCP|GIE|ASSOCIATION|GMBH|AG|SL|SAU)\b/,
+      /\b(?:PHARMACIE|PHIE|HOPITAL|H[ÔO]PITAL|CLINIQUE|CABINET|DOCTEUR|DR\b|MEDECIN|M[ÉE]DECIN|DENTAIRE|VETERINAIRE|V[ÉE]T[ÉE]RINAIRE|LABORATOIRE|LABO|OPTICIEN|CENTRE\s+MEDICAL|CHS|CHR|EHPAD)\b/,
+      /\b(?:GARAGE|CONCESSIONNAIRE|AUTOMOBILE|AUTO|PNEU|MICROFINANCE|BANQUE|ASSURANCE|IMPRIMERIE|BOULANGERIE|PATISSERIE|P[ÂA]TISSERIE|RESTAURANT|HOTEL|H[ÔO]TEL|BAR|CAFE|CAF[ÉE]|SUPERMARCHE|SUPERMARCH[ÉE]|HYPERMARCHE|HYPERMARCH[ÉE]|MAGASIN|BOUTIQUE|ENTREPOT|ENTREP[ÔO]T|LOGISTIQUE|TRANSPORT|TRANSIT|DEPOT|D[ÉE]P[ÔO]T|ATELIER|USINE|SOCIETE|SOCI[ÉE]T[ÉE]|ENTREPRISE|HOLDING|GROUPE|STUDIO|AGENCE|BUREAU|MAIRIE|COMMUNE|PREFECTURE|PR[ÉE]FECTURE|ECOLE|[ÉE]COLE|COLLEGE|COLL[È]GE|LYCEE|LYC[ÉE]E|UNIVERSITE|UNIVERSIT[ÉE])\b/,
+      /\b(?:ZAC|Z\.A\.C\.|ZI|Z\.I\.|ZA|Z\.A\.|ZONE\s+ACTIVITE|ZONE\s+INDUSTRIELLE|PARC\s+ACTIVITE|PARC\s+LOGISTIQUE|CENTRE\s+COMMERCIAL|ZONA\s+FRANCA)\b/
+    ];
+
+    if (strongProPatterns.some(rx => rx.test(upper))) {
+      return 'Pro';
+    }
+
+    const civilityPart = /(?:^|\s)(?:MME|MLLE|MADAME|MADEMOISELLE|MONSIEUR|M\.|MR\.)(?:\s|$)/.test(upper);
+    if (civilityPart) {
+      return 'Particulier';
+    }
+
+    const blockLines = String(recipientBlock || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const streetRegex = /\b(?:\d+\s*(?:bis|ter)?\s*)?(?:rue|avenue|av|boulevard|bd|chemin|impasse|place|quai|route|all[ée]e|lotissement|zac|zi|za|bp)\b/i;
+    const personLikeLines = blockLines.filter(l => {
+      if (streetRegex.test(l)) return false;
+      if (/\b\d{5}\b/.test(l)) return false;
+      if (/^(?:FR|FRANCE|DE|ES|IT|EL|GR|LU|BE)$/i.test(l)) return false;
+      if (/^(?:TEL|PHONE|REF|COLIS|POIDS|LE|TRK|CON|RECEPISE|MASTER|ETD|LIL|AM)\b/i.test(l)) return false;
+      const words = l.split(/\s+/).filter(w => /^[\p{L}«»'-]{2,}$/u.test(w));
+      return words.length >= 2 && words.length <= 4;
+    });
+
+    if (personLikeLines.length > 0) {
+      return 'Particulier';
+    }
+
+    return 'Particulier';
+  }
+
   function handleExcelImport(event) {
     const file = event.target.files[0];
     if (!file) return;
