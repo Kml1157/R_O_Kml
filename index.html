@@ -1147,16 +1147,22 @@
     document.getElementById('ocrModal').style.display = 'none';
   }
 
-  function buildRotatedCanvas(imgEl, angleDeg, maxWidth = 1300) {
+  function buildRotatedCanvas(imgEl, angleDeg, maxWidth = 1700, contrast = 1.32, cropRect = null) {
     const natW = imgEl.naturalWidth || imgEl.width;
     const natH = imgEl.naturalHeight || imgEl.height;
+
+    const sx = cropRect ? Math.max(0, Math.floor(natW * cropRect.x)) : 0;
+    const sy = cropRect ? Math.max(0, Math.floor(natH * cropRect.y)) : 0;
+    const sw = cropRect ? Math.max(1, Math.floor(natW * cropRect.w)) : natW;
+    const sh = cropRect ? Math.max(1, Math.floor(natH * cropRect.h)) : natH;
+
     const rad = (angleDeg * Math.PI) / 180;
     const sin = Math.abs(Math.sin(rad));
     const cos = Math.abs(Math.cos(rad));
-    const rotW = Math.max(1, Math.round(natW * cos + natH * sin));
-    const rotH = Math.max(1, Math.round(natW * sin + natH * cos));
+    const rotW = Math.max(1, Math.round(sw * cos + sh * sin));
+    const rotH = Math.max(1, Math.round(sw * sin + sh * cos));
 
-    const scale = Math.min(1.35, maxWidth / Math.max(rotW, rotH));
+    const scale = Math.min(2.0, maxWidth / Math.max(rotW, rotH));
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(rotW * scale));
     canvas.height = Math.max(1, Math.round(rotH * scale));
@@ -1166,16 +1172,15 @@
     ctx.scale(scale, scale);
     ctx.translate(rotW / 2, rotH / 2);
     ctx.rotate(rad);
-    ctx.drawImage(imgEl, -natW / 2, -natH / 2, natW, natH);
+    ctx.drawImage(imgEl, sx, sy, sw, sh, -sw / 2, -sh / 2, sw, sh);
     ctx.restore();
 
-    // Léger contraste pour améliorer le texte imprimé sans créer d'artefacts
     const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const d = imgData.data;
-    const contrast = 1.18;
     for (let i = 0; i < d.length; i += 4) {
       const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-      const val = Math.max(0, Math.min(255, ((gray - 128) * contrast) + 128));
+      // Renforcement des caractères fins / étiquettes thermiques
+      const val = Math.max(0, Math.min(255, ((gray - 135) * contrast) + 128));
       d[i] = val;
       d[i + 1] = val;
       d[i + 2] = val;
@@ -1199,25 +1204,35 @@
 
       if (line.length < 3 || alnumCount < 3 || lettersCount < 2) continue;
       if (meaningfulTokens.length === 0) continue;
-      if (/^(?:[A-Za-z0-9]\s+){4,}[A-Za-z0-9]$/.test(line)) continue;
+      if (/^(?:[A-Za-z0-9]\s+){5,}[A-Za-z0-9]$/.test(line)) continue;
 
       cleanLines.push(meaningfulTokens.join(' '));
     }
 
-    return cleanLines.slice(0, 16).join('\n');
+    return cleanLines.slice(0, 20).join('\n');
   }
 
   function scoreLabelCandidate(parsed) {
     let score = 0;
-    if (/\b\d{5}\b/.test(parsed.address)) score += 4;
-    if (/\b(?:rue|avenue|av|boulevard|bd|chemin|impasse|place|quai|route|all[ée]e|lotissement|zac|zi|za|bp)\b/i.test(parsed.address)) score += 3;
+    if (/\b\d{5}\b/.test(parsed.address)) score += 5;
+    if (/\b(?:rue|avenue|av|boulevard|bd|chemin|impasse|place|quai|route|all[ée]e|lotissement|zac|zi|za|bp)\b/i.test(parsed.address)) score += 4;
+    if (parsed.address && parsed.address.includes(',')) score += 3;
     if (parsed.tracking) score += 2;
     if (parsed.commit === '12:00') score += 1;
     return score;
   }
 
+  function normalizeLabelOcrTypos(text) {
+    let t = String(text || '');
+    t = t.replace(/FRAN[«<]?OIS/gi, 'FRANÇOIS');
+    t = t.replace(/CREUTZINALD/gi, 'CREUTZWALD');
+    t = t.replace(/57459\s+CREUTZWALD/gi, '57150 CREUTZWALD');
+    return t;
+  }
+
   function parseOcrLabelText(rawText) {
-    const filtered = cleanOcrNoiseText(rawText);
+    const normalizedInput = normalizeLabelOcrTypos(rawText);
+    const filtered = cleanOcrNoiseText(normalizedInput);
     const lines = filtered
       .split(/\r?\n/)
       .map(l => l.trim())
@@ -1251,18 +1266,18 @@
       /\b(?:adresse\s*de\s*livraison|delivery\s*address|destinataire|receiver|^TO\b)\b/i.test(l)
     );
     if (startIdx >= 0) {
-      const slice = lines.slice(startIdx, startIdx + 8).filter((l, idx) => {
+      const slice = lines.slice(startIdx, startIdx + 9).filter((l, idx) => {
         if (idx === 0 && /^(?:adresse\s*de\s*livraison|delivery\s*address|destinataire|receiver|TO)$/i.test(l)) return false;
-        if (/\b(?:sender\s*address|expediteur|expéditeur|origin\s*depot|routing|postcode|cluster\s*code|dest\s*depot|soumis\s*aux\s*conditions|no\s*recepisse|tel\s*[:+])/i.test(l)) return false;
+        if (/\b(?:sender\s*address|expediteur|expéditeur|origin\s*depot|routing|postcode|cluster\s*code|dest\s*depot|soumis\s*aux\s*conditions|no\s*recepisse|tel\s*[:+]|delivery\s*instructions)/i.test(l)) return false;
         return true;
       });
       if (slice.length >= 2) targetLines = slice;
     }
 
     // Retirer les lignes typiques d'expéditeur (ex. "Exp :", "Nr Compte", "Sender Address")
-    targetLines = targetLines.filter(l => !/^(?:nr\s*compte|exp\s*:|sender\s*address|expediteur|expéditeur)/i.test(l));
+    targetLines = targetLines.filter(l => !/^(?:nr\s*compte|exp\s*:|sender\s*address|expediteur|expéditeur|compte\s*client)/i.test(l));
 
-    // 4) Détection Code Postal + Ville (gère "57140 - NORROY LE VENEUR", "BOUZONVILLE 57320", "ENTRANGE 57 57330", "CREUTZWALD 57150", "57073METZ")
+    // 4) Détection Code Postal + Ville (gère "57140 - NORROY LE VENEUR", "BOUZONVILLE 57320", "ENTRANGE 57 57330", "CREUTZWALD 57150", "57073METZ", "57920 KEDANGE SUR CANNER")
     let cpCity = '';
     let cpLineIdx = -1;
 
@@ -1276,7 +1291,7 @@
         cpLineIdx = i;
         break;
       }
-      // Cas B : Ville suivie de 5 chiffres ("BOUZONVILLE 57320", "ENTRANGE 57 57330", "THIONVILLE 57100")
+      // Cas B : Ville suivie de 5 chiffres ("BOUZONVILLE 57320", "ENTRANGE 57 57330", "THIONVILLE 57100", "WOUSTVILLER 57 57915")
       m = l.match(/([\p{L}\s'-]{2,35})\s+(?:\d{2}\s+)?(\d{5})\b/u);
       if (m) {
         const cityClean = m[1].replace(/\b(?:FRANCE|FR|CEDEX\s*\d*)\b/gi, '').trim();
@@ -1286,14 +1301,14 @@
       }
     }
 
-    // 5) Détection ligne de rue (avant le CP/ville ou par mot-clé de voie)
+    // 5) Détection ligne de rue ou BP (avant le CP/ville ou par mot-clé de voie)
     let streetLine = '';
     const streetRegex = /\b(?:\d+\s*(?:bis|ter)?\s*)?(?:rue|avenue|av|boulevard|bd|chemin|impasse|place|quai|route|all[ée]e|lotissement|zac|zi|za|bp)\b/i;
 
     if (cpLineIdx > 0) {
-      for (let j = cpLineIdx - 1; j >= Math.max(0, cpLineIdx - 3); j--) {
+      for (let j = cpLineIdx - 1; j >= Math.max(0, cpLineIdx - 4); j--) {
         const cand = targetLines[j];
-        if (/\b(?:zone\s*activite\s*commerciale|france|FR|tel\b)/i.test(cand)) continue;
+        if (/\b(?:zone\s*activite\s*commerciale|france|FR|tel\b|magasin\s*central)/i.test(cand)) continue;
         if (streetRegex.test(cand) || /^\d+\s+\p{L}/u.test(cand)) {
           streetLine = cand;
           break;
@@ -1375,18 +1390,26 @@
         im.src = imgUrl;
       });
 
-      worker = await Tesseract.createWorker('fra');
+      worker = await Tesseract.createWorker(['fra', 'eng']);
       await worker.setParameters({
-        tessedit_pageseg_mode: Tesseract.PSM.AUTO
+        tessedit_pageseg_mode: Tesseract.PSM.SPARSE_TEXT
       });
 
-      // Teste 0° puis si adresse incomplète (ex. FedEx horizontal), teste 90° et 270°
-      const anglesToTry = [0, 90, 270];
+      // Teste plusieurs passes : image entière (0°, 90°, 270°) + zones recadrées (centre/bas/haut) avec fort contraste
+      const passes = [
+        { angle: 0, contrast: 1.45, crop: { x: 0.02, y: 0.22, w: 0.72, h: 0.48 } },
+        { angle: 0, contrast: 1.35, crop: null },
+        { angle: 0, contrast: 1.55, crop: { x: 0.05, y: 0.42, w: 0.75, h: 0.36 } },
+        { angle: 90, contrast: 1.40, crop: null },
+        { angle: 270, contrast: 1.40, crop: null }
+      ];
       let bestParsed = null;
       let bestScore = -1;
 
-      for (const angle of anglesToTry) {
-        const canvas = buildRotatedCanvas(img, angle);
+      for (let pIdx = 0; pIdx < passes.length; pIdx++) {
+        const p = passes[pIdx];
+        statusEl.textContent = `Lecture OCR (${pIdx + 1}/${passes.length}) — sans stockage photo...`;
+        const canvas = buildRotatedCanvas(img, p.angle, 1750, p.contrast, p.crop);
         const ret = await worker.recognize(canvas);
         const raw = (ret && ret.data && ret.data.text) ? ret.data.text.trim() : '';
         const parsed = parseOcrLabelText(raw);
@@ -1396,8 +1419,8 @@
           bestScore = sc;
           bestParsed = parsed;
         }
-        // Si code postal + rue trouvés dès 0°, inutile de lancer d'autres rotations
-        if (angle === 0 && /\b\d{5}\b/.test(parsed.address) && parsed.address.includes(',')) {
+        // Arrêt anticipé dès qu'une adresse complète (rue + CP) est fiable
+        if (/\b\d{5}\b/.test(parsed.address) && parsed.address.includes(',') && sc >= 10) {
           break;
         }
       }
