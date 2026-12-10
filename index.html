@@ -1503,6 +1503,17 @@
     }
   }
 
+  function toggleStopType(idx) {
+    const st = stops[idx];
+    if (!st) return;
+    const nextType = st.type === 'Pro' ? 'Particulier' : 'Pro';
+    st.type = nextType;
+    if (nextType === 'Pro' && !st.customerName) {
+      st.customerName = st.tracking || 'Client Pro';
+    }
+    saveStops();
+  }
+
   function renderStops() {
     document.getElementById('stopCounter').textContent = `${stops.length} / 120`;
     const container = document.getElementById('stopsList');
@@ -1516,7 +1527,9 @@
           <div class="stop-addr">${i + 1}. ${escapeHtml(s.address)}</div>
           <div class="stop-meta">
             <span class="pill ${s.commit === '12:00' ? 'pill-12' : 'pill-18'}">${s.commit}</span>
-            <span class="pill ${s.type === 'Pro' ? 'pill-pro' : 'pill-part'}">${s.type}${s.type === 'Pro' && s.customerName ? ' — ' + escapeHtml(s.customerName) : ''}</span>
+            <button type="button" class="pill ${s.type === 'Pro' ? 'pill-pro' : 'pill-part'}" style="border:none; cursor:pointer;" onclick="toggleStopType(${i})" title="Cliquer pour basculer Pro / Particulier">
+              ${s.type === 'Pro' ? '🏢 Pro' : '🏠 Particulier'}${s.type === 'Pro' && s.customerName ? ' — ' + escapeHtml(s.customerName) : ''} ↻
+            </button>
             <span>${escapeHtml(s.tracking)}</span>
           </div>
         </div>
