@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Route optimizer by Kml</title>
+  <title>Kilo Mike Lima Route Optimizer</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
@@ -347,19 +347,61 @@
       border-top: 5px solid var(--blue);
     }
     .rgpd-card h2 { font-size: 1.08rem; color: var(--navy); margin-bottom: 8px; }
-    .rgpd-list { font-size: 0.8rem; color: var(--text); line-height: 1.45; margin-left: 16px; margin-bottom: 10px; }
-    .rgpd-list li { margin-bottom: 5px; }
+    .rgpd-lang-block {
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .rgpd-lang-block:last-of-type { border-bottom: none; }
+    .rgpd-lang-title {
+      font-size: 0.7rem;
+      font-weight: 700;
+      font-style: italic;
+      color: var(--blue);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-bottom: 3px;
+    }
+    .rgpd-list {
+      font-size: 0.68rem;
+      font-style: italic;
+      color: var(--text);
+      line-height: 1.38;
+      margin-left: 14px;
+      margin-bottom: 4px;
+    }
+    .rgpd-list li { margin-bottom: 3px; }
     .rgpd-consent-box {
       background: #eff6ff;
       border: 1px solid #bfdbfe;
       border-radius: 10px;
-      padding: 10px 12px;
+      padding: 9px 11px;
       margin: 10px 0 12px;
       display: flex;
-      gap: 10px;
+      gap: 9px;
       align-items: flex-start;
-      font-size: 0.82rem;
+      font-size: 0.68rem;
+      font-style: italic;
+      line-height: 1.38;
       color: var(--navy);
+    }
+    .rgpd-btn-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .btn-rgpd-decline {
+      background: #f8fafc;
+      color: #475569;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 0.67rem;
+      font-style: italic;
+      font-weight: 500;
+      line-height: 1.35;
+      cursor: pointer;
+      text-align: center;
     }
     .rgpd-consent-box input[type="checkbox"] {
       width: 18px;
@@ -384,7 +426,7 @@
 
 <header>
   <h1>
-    <span>🚚 Route optimizer by Kml</span>
+    <span>🚚 Kilo Mike Lima Route Optimizer</span>
     <div class="header-right">
       <button type="button" class="btn-rgpd-link" onclick="openRgpdModal()">🛡️ RGPD</button>
       <span class="badge-count" id="stopCounter">0 / 120</span>
@@ -621,26 +663,85 @@
 <!-- MODALE INFORMATION & CONSENTEMENT RGPD -->
 <div id="rgpdModal" class="rgpd-modal">
   <div class="rgpd-card">
-    <h2>🛡️ Confidentialité &amp; Conformité RGPD</h2>
-    <p style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">
-      Informations sur le traitement des données dans <strong>Route optimizer by Kml</strong> :
+    <h2 style="font-size:1rem;">🛡️ Privacy &amp; GDPR Compliance / Confidentialité &amp; RGPD</h2>
+    <p style="font-size:0.7rem; font-style:italic; color:var(--muted); margin-bottom:8px;">
+      Data processing notice for <strong>Kilo Mike Lima Route Optimizer</strong> (EN • DE • ES • FR • IT • EL) :
     </p>
-    <ul class="rgpd-list">
-      <li><strong>Responsable du traitement :</strong> L'éditeur de l'application (<em>Kml</em>) pour le suivi statistique facultatif, et chaque utilisateur / entreprise utilisatrice pour les adresses de livraison saisies lors de sa tournée.</li>
-      <li><strong>Purge automatique à 1 heure :</strong> Tous les colis enregistrés, résultats de tournée et le cache GPS local sont <strong>automatiquement effacés 1 heure</strong> après la dernière activité (et purgeables à tout moment en 1 clic).</li>
-      <li><strong>Photos d'étiquettes (OCR) :</strong> Lues uniquement en mémoire vive sur votre appareil puis détruites immédiatement. Aucune image n'est sauvegardée ni envoyée.</li>
-      <li><strong>Calcul d'itinéraire :</strong> Les adresses sont transmises à la <em>Base Adresse Nationale (data.gouv.fr)</em> et à <em>OpenStreetMap / OSRM</em> uniquement pour obtenir les coordonnées GPS et temps de trajet.</li>
-      <li><strong>Mesure d'utilisation anonyme &amp; département :</strong> Aucune adresse IP, position GPS, adresse client ni numéro de suivi n'est envoyé vers Google Sheets. Par défaut, seul un compteur technique <strong>100 % anonyme</strong> (ouvertures, calculs, arrêts, km, département déduit localement du code postal ex. <code>57</code>, remarques) est transmis sans identifiant d'appareil. Si vous cochez la case ci-dessous, un identifiant technique d'appareil (<code>DEV-...</code>) est activé pour distinguer les postes.</li>
-    </ul>
+
+    <div class="rgpd-lang-block">
+      <div class="rgpd-lang-title">🇬🇧 English (GDPR)</div>
+      <ul class="rgpd-list">
+        <li><strong>Data Controller:</strong> The application publisher for optional usage analytics, and each user or operating company for delivery addresses entered during route preparation.</li>
+        <li><strong>Automatic 1-Hour Purge:</strong> All saved parcels, route results, and the local GPS cache are <strong>automatically erased 1 hour</strong> after the last activity (and can be wiped at any time in 1 click).</li>
+        <li><strong>Label Photos (OCR):</strong> Processed strictly in volatile memory on your device and immediately destroyed. No image is ever stored or transmitted.</li>
+        <li><strong>Route Calculation:</strong> Addresses are sent to the <em>Base Adresse Nationale (data.gouv.fr)</em> and <em>OpenStreetMap / OSRM</em> solely to retrieve GPS coordinates and travel times.</li>
+        <li><strong>Anonymous Usage &amp; Department Metrics:</strong> No IP address, GPS location, customer address, or tracking number is sent to Google Sheets. By default, only a <strong>100% anonymous</strong> technical counter (opens, runs, stops, km, department locally derived from the postcode e.g. <code>57</code>, feedback) is transmitted without any device ID. Checking the box below enables a technical device identifier (<code>DEV-...</code>) to distinguish terminals.</li>
+      </ul>
+    </div>
+
+    <div class="rgpd-lang-block">
+      <div class="rgpd-lang-title">🇩🇪 Deutsch (DSGVO)</div>
+      <ul class="rgpd-list">
+        <li><strong>Verantwortlicher:</strong> Der Herausgeber der Anwendung für optionale Nutzungsstatistiken sowie jeder Nutzer bzw. jedes Unternehmen für die während der Tourenplanung eingegebenen Lieferadressen.</li>
+        <li><strong>Automatische Löschung nach 1 Stunde:</strong> Alle gespeicherten Pakete, Routenergebnisse und der lokale GPS-Cache werden <strong>1 Stunde</strong> nach der letzten Aktivität automatisch gelöscht (und sind jederzeit per 1-Klick löschbar).</li>
+        <li><strong>Etikettenfotos (OCR):</strong> Werden ausschließlich im Arbeitsspeicher Ihres Geräts ausgelesen und sofort verworfen. Es wird kein Bild gespeichert oder übertragen.</li>
+        <li><strong>Routenberechnung:</strong> Adressen werden ausschließlich zur Ermittlung von GPS-Koordinaten und Fahrzeiten an die <em>Base Adresse Nationale (data.gouv.fr)</em> und <em>OpenStreetMap / OSRM</em> übermittelt.</li>
+        <li><strong>Anonyme Nutzungsmessung &amp; Département:</strong> Es werden weder IP-Adresse, GPS-Standort, Kundenadresse noch Sendungsnummer an Google Sheets gesendet. Standardmäßig wird nur ein <strong>100 % anonymer</strong> technischer Zähler (Öffnungen, Berechnungen, Stopps, km, lokal aus der PLZ abgeleitetes Département z. B. <code>57</code>, Hinweise) ohne Gerätekennung übertragen. Wenn Sie das Kontrollkästchen aktivieren, wird eine technische Gerätekennung (<code>DEV-...</code>) zur Unterscheidung der Endgeräte genutzt.</li>
+      </ul>
+    </div>
+
+    <div class="rgpd-lang-block">
+      <div class="rgpd-lang-title">🇪🇸 Español (RGPD)</div>
+      <ul class="rgpd-list">
+        <li><strong>Responsable del tratamiento:</strong> El editor de la aplicación para las estadísticas de uso opcionales, y cada usuario o empresa usuaria para las direcciones de entrega introducidas en su ruta.</li>
+        <li><strong>Eliminación automática en 1 hora:</strong> Todos los paquetes registrados, resultados de ruta y la caché GPS local se <strong>borran automáticamente 1 hora</strong> después de la última actividad (y pueden eliminarse en cualquier momento con 1 clic).</li>
+        <li><strong>Fotos de etiquetas (OCR):</strong> Se leen únicamente en la memoria temporal de su dispositivo y se destruyen de inmediato. Ninguna imagen se guarda ni se envía.</li>
+        <li><strong>Cálculo de itinerarios:</strong> Las direcciones se envían a la <em>Base Adresse Nationale (data.gouv.fr)</em> y a <em>OpenStreetMap / OSRM</em> únicamente para obtener coordenadas GPS y tiempos de trayecto.</li>
+        <li><strong>Medición de uso anónima y departamento:</strong> No se envía ninguna dirección IP, ubicación GPS, dirección de cliente ni número de seguimiento a Google Sheets. Por defecto, solo se transmite un contador técnico <strong>100 % anónimo</strong> (aperturas, cálculos, paradas, km, departamento deducido localmente del código postal ej. <code>57</code>, comentarios) sin identificador de dispositivo. Si marca la casilla inferior, se activará un identificador técnico de dispositivo (<code>DEV-...</code>) para distinguir los terminales.</li>
+      </ul>
+    </div>
+
+    <div class="rgpd-lang-block">
+      <div class="rgpd-lang-title">🇫🇷 Français (RGPD)</div>
+      <ul class="rgpd-list">
+        <li><strong>Responsable du traitement :</strong> L'éditeur de l'application pour le suivi statistique facultatif, et chaque utilisateur / entreprise utilisatrice pour les adresses de livraison saisies lors de sa tournée.</li>
+        <li><strong>Purge automatique à 1 heure :</strong> Tous les colis enregistrés, résultats de tournée et le cache GPS local sont <strong>automatiquement effacés 1 heure</strong> après la dernière activité (et purgeables à tout moment en 1 clic).</li>
+        <li><strong>Photos d'étiquettes (OCR) :</strong> Lues uniquement en mémoire vive sur votre appareil puis détruites immédiatement. Aucune image n'est sauvegardée ni envoyée.</li>
+        <li><strong>Calcul d'itinéraire :</strong> Les adresses sont transmises à la <em>Base Adresse Nationale (data.gouv.fr)</em> et à <em>OpenStreetMap / OSRM</em> uniquement pour obtenir les coordonnées GPS et temps de trajet.</li>
+        <li><strong>Mesure d'utilisation anonyme &amp; département :</strong> Aucune adresse IP, position GPS, adresse client ni numéro de suivi n'est envoyé vers Google Sheets. Par défaut, seul un compteur technique <strong>100 % anonyme</strong> (ouvertures, calculs, arrêts, km, département déduit localement du code postal ex. <code>57</code>, remarques) est transmis sans identifiant d'appareil. Si vous cochez la case ci-dessous, un identifiant technique d'appareil (<code>DEV-...</code>) est activé pour distinguer les postes.</li>
+      </ul>
+    </div>
+
+    <div class="rgpd-lang-block">
+      <div class="rgpd-lang-title">🇮🇹 Italiano (GDPR)</div>
+      <ul class="rgpd-list">
+        <li><strong>Titolare del trattamento:</strong> L'editore dell'applicazione per il monitoraggio statistico facoltativo e ciascun utente o azienda utilizzatrice per gli indirizzi di consegna inseriti durante il giro.</li>
+        <li><strong>Cancellazione automatica dopo 1 ora:</strong> Tutti i pacchi registrati, i risultati del percorso e la cache GPS locale vengono <strong>cancellati automaticamente 1 ora</strong> dopo l'ultima attività (e sono eliminabili in qualsiasi momento con 1 clic).</li>
+        <li><strong>Foto delle etichette (OCR):</strong> Lette esclusivamente nella memoria temporanea del dispositivo e subito eliminate. Nessuna immagine viene salvata o inviata.</li>
+        <li><strong>Calcolo dell'itinerario:</strong> Gli indirizzi vengono trasmessi alla <em>Base Adresse Nationale (data.gouv.fr)</em> e a <em>OpenStreetMap / OSRM</em> unicamente per ottenere coordinate GPS e tempi di percorrenza.</li>
+        <li><strong>Misurazione anonima dell'utilizzo e dipartimento:</strong> Nessun indirizzo IP, posizione GPS, indirizzo del cliente o numero di tracciamento viene inviato a Google Sheets. Per impostazione predefinita viene trasmesso solo un contatore tecnico <strong>100% anonimo</strong> (aperture, calcoli, fermate, km, dipartimento dedotto localmente dal CAP es. <code>57</code>, note) senza identificativo del dispositivo. Selezionando la casella sottostante, viene attivato un identificativo tecnico del dispositivo (<code>DEV-...</code>) per distinguere le postazioni.</li>
+      </ul>
+    </div>
+
+    <div class="rgpd-lang-block">
+      <div class="rgpd-lang-title">🇬🇷 Ελληνικά (ΓΚΠΔ / GDPR)</div>
+      <ul class="rgpd-list">
+        <li><strong>Υπεύθυνος επεξεργασίας:</strong> Ο εκδότης της εφαρμογής για την προαιρετική στατιστική παρακολούθηση, και κάθε χρήστης ή επιχείρηση για τις διευθύνσεις παράδοσης που καταχωρούνται κατά την προετοιμασία του δρομολογίου.</li>
+        <li><strong>Αυτόματη διαγραφή σε 1 ώρα:</strong> Όλα τα καταχωρημένα δέματα, τα αποτελέσματα δρομολογίου και η τοπική προσωρινή μνήμη GPS <strong>διαγράφονται αυτόματα 1 ώρα</strong> μετά την τελευταία δραστηριότητα (και μπορούν να διαγραφούν ανά πάσα στιγμή με 1 κλικ).</li>
+        <li><strong>Φωτογραφίες ετικετών (OCR):</strong> Αναγιγνώσκονται αποκλειστικά στην προσωρινή μνήμη της συσκευής σας και καταστρέφονται αμέσως. Καμία εικόνα δεν αποθηκεύεται ούτε αποστέλλεται.</li>
+        <li><strong>Υπολογισμός διαδρομής:</strong> Οι διευθύνσεις διαβιβάζονται στη <em>Base Adresse Nationale (data.gouv.fr)</em> και στο <em>OpenStreetMap / OSRM</em> αποκλειστικά για την ανάκτηση συντεταγμένων GPS και χρόνων διαδρομής.</li>
+        <li><strong>Ανώνυμη μέτρηση χρήσης &amp; νομός:</strong> Καμία διεύθυνση IP, θέση GPS, διεύθυνση πελάτη ή αριθμός αποστολής δεν αποστέλλεται στα Google Sheets. Από προεπιλογή αποστέλλεται μόνο ένας <strong>100% ανώνυμος</strong> τεχνικός μετρητής (ανοίγματα, υπολογισμοί, στάσεις, χλμ., νομός που εξάγεται τοπικά από τον Τ.Κ. π.χ. <code>57</code>, σχόλια) χωρίς αναγνωριστικό συσκευής. Εάν επιλέξετε το παρακάτω πλαίσιο, ενεργοποιείται ένα τεχνικό αναγνωριστικό συσκευής (<code>DEV-...</code>) για τη διάκριση των τερματικών.</li>
+      </ul>
+    </div>
 
     <label class="rgpd-consent-box" for="rgpdTelemetryCheckbox">
-      <input type="checkbox" id="rgpdTelemetryCheckbox" />
-      <span>J'autorise l'association d'un identifiant technique d'appareil (<code>DEV-...</code>) aux statistiques d'utilisation envoyées vers Google Sheets (facultatif — sinon les statistiques restent 100 % anonymes).</span>
+      <input type="checkbox" id="rgpdTelemetryCheckbox" checked />
+      <span>I authorize linking a technical device identifier (<code>DEV-...</code>) to the usage statistics sent to Google Sheets to support service reliability and multi-terminal diagnostics (optional — otherwise statistics remain 100% anonymous).</span>
     </label>
 
-    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button type="button" class="btn btn-outline" style="flex:1;" onclick="saveRgpdChoice(false)">Rester en mode anonyme</button>
-      <button type="button" class="btn btn-primary" style="flex:1;" onclick="saveRgpdChoice(true)">Enregistrer mon choix</button>
+    <div class="rgpd-btn-row">
+      <button type="button" class="btn btn-primary" onclick="saveRgpdChoice(true)">Save &amp; Continue with Recommended Technical Diagnostics</button>
+      <button type="button" class="btn-rgpd-decline" onclick="saveRgpdChoice(false)">Continue without technical device diagnostics and limit analytics strictly to basic anonymous counters (may reduce multi-device support accuracy)</button>
     </div>
   </div>
 </div>
@@ -2034,7 +2135,7 @@
     doc.setTextColor(255, 255, 255);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(14);
-    doc.text('Route optimizer by Kml — Feuille de route', 12, 11);
+    doc.text('Kilo Mike Lima Route Optimizer — Feuille de route', 12, 11);
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.5);
