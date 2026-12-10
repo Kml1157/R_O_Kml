@@ -640,13 +640,20 @@
       <label>Adresse détectée</label>
       <input type="text" id="ocrAddr" placeholder="Ex: 12 Rue Serpenoise, 57000 Metz" />
     </div>
-    <div class="grid-2" style="margin-bottom:10px;">
+    <div class="grid-3" style="margin-bottom:10px; grid-template-columns: 1.4fr 1fr 1fr;">
       <div>
         <label>Tracking détecté</label>
         <input type="text" id="ocrTracking" placeholder="Ex: XX784512001" />
       </div>
       <div>
-        <label>Commit / Type</label>
+        <label>Type détecté</label>
+        <select id="ocrType" onchange="setType(this.value)">
+          <option value="Particulier">🏠 Particulier</option>
+          <option value="Pro">🏢 Pro</option>
+        </select>
+      </div>
+      <div>
+        <label>Commit</label>
         <select id="ocrCommit">
           <option value="18:00">18:00</option>
           <option value="12:00">12:00</option>
@@ -1140,61 +1147,283 @@
     document.getElementById('ocrModal').style.display = 'none';
   }
 
-  function parseOcrLabelText(rawText) {
+  function buildRotatedCanvas(imgEl, angleDeg, maxWidth = 1300) {
+    const natW = imgEl.naturalWidth || imgEl.width;
+    const natH = imgEl.naturalHeight || imgEl.height;
+    const rad = (angleDeg * Math.PI) / 180;
+    const sin = Math.abs(Math.sin(rad));
+    const cos = Math.abs(Math.cos(rad));
+    const rotW = Math.max(1, Math.round(natW * cos + natH * sin));
+    const rotH = Math.max(1, Math.round(natW * sin + natH * cos));
+
+    const scale = Math.min(1.35, maxWidth / Math.max(rotW, rotH));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(rotW * scale));
+    canvas.height = Math.max(1, Math.round(rotH * scale));
+
+    const ctx = canvas.getContext('2d');
+    ctx.save();
+    ctx.scale(scale, scale);
+    ctx.translate(rotW / 2, rotH / 2);
+    ctx.rotate(rad);
+    ctx.drawImage(imgEl, -natW / 2, -natH / 2, natW, natH);
+    ctx.restore();
+
+    // Léger contraste pour améliorer le texte imprimé sans créer d'artefacts
+    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const d = imgData.data;
+    const contrast = 1.18;
+    for (let i = 0; i < d.length; i += 4) {
+      const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      const val = Math.max(0, Math.min(255, ((gray - 128) * contrast) + 128));
+      d[i] = val;
+      d[i + 1] = val;
+      d[i + 2] = val;
+    }
+    ctx.putImageData(imgData, 0, 0);
+    return canvas;
+  }
+
+  function cleanOcrNoiseText(rawText) {
     const lines = String(rawText || '')
+      .split(/\r?\n/)
+      .map(l => l.replace(/[^\p{L}\p{N}\s,.'’\-/]/gu, ' ').replace(/\s{2,}/g, ' ').trim())
+      .filter(Boolean);
+
+    const cleanLines = [];
+    for (const line of lines) {
+      const tokens = line.split(/\s+/);
+      const meaningfulTokens = tokens.filter(t => t.length >= 2 || /^\d+$/.test(t));
+      const lettersCount = (line.match(/[\p{L}]/gu) || []).length;
+      const alnumCount = (line.match(/[\p{L}\p{N}]/gu) || []).length;
+
+      if (line.length < 3 || alnumCount < 3 || lettersCount < 2) continue;
+      if (meaningfulTokens.length === 0) continue;
+      if (/^(?:[A-Za-z0-9]\s+){4,}[A-Za-z0-9]$/.test(line)) continue;
+
+      cleanLines.push(meaningfulTokens.join(' '));
+    }
+
+    return cleanLines.slice(0, 16).join('\n');
+  }
+
+  function scoreLabelCandidate(parsed) {
+    let score = 0;
+    if (/\b\d{5}\b/.test(parsed.address)) score += 4;
+    if (/\b(?:rue|avenue|av|boulevard|bd|chemin|impasse|place|quai|route|all[ée]e|lotissement|zac|zi|za|bp)\b/i.test(parsed.address)) score += 3;
+    if (parsed.tracking) score += 2;
+    if (parsed.commit === '12:00') score += 1;
+    return score;
+  }
+
+  function parseOcrLabelText(rawText) {
+    const filtered = cleanOcrNoiseText(rawText);
+    const lines = filtered
       .split(/\r?\n/)
       .map(l => l.trim())
       .filter(Boolean);
 
+    // 1) Heure limite / Commit (ex. "Avant 13h", "12:00", "12h00")
+    let commit = '18:00';
+    if (/\b(?:12[:hH]?00|avant\s*1[23]h)\b/i.test(filtered)) {
+      commit = '12:00';
+    }
+
+    // 2) Numéro de suivi : TRK# FedEx (12 chiffres), Con No TNT (8-10 chiffres), Ref/Récepissé
     let tracking = '';
-    const trMatch = rawText.match(/\b(?:XX|1Z|JD)?[A-Z0-9]{9,22}\b/i);
-    if (trMatch) tracking = trMatch[0].toUpperCase();
+    const trkFedex = filtered.match(/\bTRK[#:]?\s*(\d[\d\s]{10,16}\d)\b/i);
+    const conTnt = filtered.match(/\bCon(?:\s*No)?[:.\s]*(\d{7,12})\b/i);
+    const recep = filtered.match(/\bRecepisse[^\d]{0,15}(\d{8,14})\b/i);
+    if (trkFedex) {
+      tracking = trkFedex[1].replace(/\s+/g, '');
+    } else if (conTnt) {
+      tracking = conTnt[1].trim();
+    } else if (recep) {
+      tracking = recep[1].trim();
+    } else {
+      const genTr = filtered.match(/\b(?:1Z[A-Z0-9]{16}|[A-Z]{2}\d{9,13}|\d{10,20})\b/i);
+      if (genTr) tracking = genTr[0].replace(/\s+/g, '').toUpperCase();
+    }
 
-    const commit = /\b12[:hH]?00\b/.test(rawText) ? '12:00' : '18:00';
+    // 3) Isoler le bloc destinataire si présent (TNT "Adresse de Livraison", FedEx "TO", TNT INT "Delivery Address" / "Receiver", Alloga "Destinataire")
+    let targetLines = [...lines];
+    const startIdx = lines.findIndex(l =>
+      /\b(?:adresse\s*de\s*livraison|delivery\s*address|destinataire|receiver|^TO\b)\b/i.test(l)
+    );
+    if (startIdx >= 0) {
+      const slice = lines.slice(startIdx, startIdx + 8).filter((l, idx) => {
+        if (idx === 0 && /^(?:adresse\s*de\s*livraison|delivery\s*address|destinataire|receiver|TO)$/i.test(l)) return false;
+        if (/\b(?:sender\s*address|expediteur|expéditeur|origin\s*depot|routing|postcode|cluster\s*code|dest\s*depot|soumis\s*aux\s*conditions|no\s*recepisse|tel\s*[:+])/i.test(l)) return false;
+        return true;
+      });
+      if (slice.length >= 2) targetLines = slice;
+    }
 
+    // Retirer les lignes typiques d'expéditeur (ex. "Exp :", "Nr Compte", "Sender Address")
+    targetLines = targetLines.filter(l => !/^(?:nr\s*compte|exp\s*:|sender\s*address|expediteur|expéditeur)/i.test(l));
+
+    // 4) Détection Code Postal + Ville (gère "57140 - NORROY LE VENEUR", "BOUZONVILLE 57320", "ENTRANGE 57 57330", "CREUTZWALD 57150", "57073METZ")
     let cpCity = '';
-    let streetLine = '';
-    for (let i = 0; i < lines.length; i++) {
-      const m = lines[i].match(/\b(\d{5})\s+([A-Za-zÀ-ÿ\s'-]{2,})/);
+    let cpLineIdx = -1;
+
+    for (let i = 0; i < targetLines.length; i++) {
+      const l = targetLines[i];
+      // Cas A : 5 chiffres suivis de la ville ("57140 - NORROY LE VENEUR" ou "57073METZ")
+      let m = l.match(/\b(\d{5})\s*[-–]?\s*([\p{L}\s'-]{2,40})/u);
       if (m) {
-        cpCity = `${m[1]} ${m[2].trim()}`;
-        if (i > 0) streetLine = lines[i - 1];
+        const cityClean = m[2].replace(/\b(?:FRANCE|FR|CEDEX\s*\d*)\b/gi, '').trim();
+        cpCity = `${m[1]} ${cityClean}`.trim();
+        cpLineIdx = i;
+        break;
+      }
+      // Cas B : Ville suivie de 5 chiffres ("BOUZONVILLE 57320", "ENTRANGE 57 57330", "THIONVILLE 57100")
+      m = l.match(/([\p{L}\s'-]{2,35})\s+(?:\d{2}\s+)?(\d{5})\b/u);
+      if (m) {
+        const cityClean = m[1].replace(/\b(?:FRANCE|FR|CEDEX\s*\d*)\b/gi, '').trim();
+        cpCity = `${m[2]} ${cityClean}`.trim();
+        cpLineIdx = i;
         break;
       }
     }
-    if (!streetLine) {
-      streetLine = lines.find(l => /\b(?:rue|avenue|av|boulevard|bd|chemin|impasse|place|quai|route|all[ée]e|zac|zi|za)\b/i.test(l)) || '';
+
+    // 5) Détection ligne de rue (avant le CP/ville ou par mot-clé de voie)
+    let streetLine = '';
+    const streetRegex = /\b(?:\d+\s*(?:bis|ter)?\s*)?(?:rue|avenue|av|boulevard|bd|chemin|impasse|place|quai|route|all[ée]e|lotissement|zac|zi|za|bp)\b/i;
+
+    if (cpLineIdx > 0) {
+      for (let j = cpLineIdx - 1; j >= Math.max(0, cpLineIdx - 3); j--) {
+        const cand = targetLines[j];
+        if (/\b(?:zone\s*activite\s*commerciale|france|FR|tel\b)/i.test(cand)) continue;
+        if (streetRegex.test(cand) || /^\d+\s+\p{L}/u.test(cand)) {
+          streetLine = cand;
+          break;
+        }
+      }
     }
 
+    if (!streetLine) {
+      streetLine = targetLines.find(l => streetRegex.test(l) && l.length <= 75) || '';
+    }
+
+    // Nettoyage léger d'éventuels préfixes parasites sur la rue
+    streetLine = streetLine.replace(/^(?:TO|DESTINATAIRE|LIVRAISON)\s*[:\-]?\s*/i, '').trim();
+
+    // 6) Détection automatique Particulier vs Professionnel à partir du bloc destinataire / texte
+    const recipientBlock = targetLines.join(' ');
+    const recipientType = detectRecipientType(recipientBlock, streetLine, cpCity, filtered);
+
     const address = [streetLine, cpCity].filter(Boolean).join(', ');
-    return { address, tracking, commit };
+    return { cleanText: filtered, address, tracking, commit, recipientType };
+  }
+
+  function detectRecipientType(recipientBlock, streetLine, cpCity, fullFilteredText) {
+    const sample = `${recipientBlock} ${streetLine} ${cpCity}`.trim();
+    const upper = sample.toUpperCase();
+
+    // Indices forts Professionnel (formes juridiques, commerces, santé, industrie, zones d'activité)
+    const strongProPatterns = [
+      /\b(?:SARL|EURL|SAS|SASU|SA|SNC|SCI|SELARL|SCP|GIE|ASSOCIATION|GMBH|AG|SL|SAU)\b/,
+      /\b(?:PHARMACIE|PHIE|HOPITAL|H[ÔO]PITAL|CLINIQUE|CABINET|DOCTEUR|DR\b|MEDECIN|M[ÉE]DECIN|DENTAIRE|VETERINAIRE|V[ÉE]T[ÉE]RINAIRE|LABORATOIRE|LABO|OPTICIEN|CENTRE\s+MEDICAL|CHS|CHR|EHPAD)\b/,
+      /\b(?:GARAGE|CONCESSIONNAIRE|AUTOMOBILE|AUTO|PNEU|MICROFINANCE|BANQUE|ASSURANCE|IMPRIMERIE|BOULANGERIE|PATISSERIE|P[ÂA]TISSERIE|RESTAURANT|HOTEL|H[ÔO]TEL|BAR|CAFE|CAF[ÉE]|SUPERMARCHE|SUPERMARCH[ÉE]|HYPERMARCHE|HYPERMARCH[ÉE]|MAGASIN|BOUTIQUE|ENTREPOT|ENTREP[ÔO]T|LOGISTIQUE|TRANSPORT|TRANSIT|DEPOT|D[ÉE]P[ÔO]T|ATELIER|USINE|SOCIETE|SOCI[ÉE]T[ÉE]|ENTREPRISE|HOLDING|GROUPE|STUDIO|AGENCE|BUREAU|MAIRIE|COMMUNE|PREFECTURE|PR[ÉE]FECTURE|ECOLE|[ÉE]COLE|COLLEGE|COLL[È]GE|LYCEE|LYC[ÉE]E|UNIVERSITE|UNIVERSIT[ÉE])\b/,
+      /\b(?:ZAC|Z\.A\.C\.|ZI|Z\.I\.|ZA|Z\.A\.|ZONE\s+ACTIVITE|ZONE\s+INDUSTRIELLE|PARC\s+ACTIVITE|PARC\s+LOGISTIQUE|CENTRE\s+COMMERCIAL|ZONA\s+FRANCA)\b/
+    ];
+
+    if (strongProPatterns.some(rx => rx.test(upper))) {
+      return 'Pro';
+    }
+
+    // Indices fréquents de Particulier : civilités (M., Mme, Mlle, Mr) ou prénom + nom simples sans mot pro
+    const civilityPart = /(?:^|\s)(?:MME|MLLE|MADAME|MADEMOISELLE|MONSIEUR|M\.|MR\.)(?:\s|$)/.test(upper);
+    if (civilityPart) {
+      return 'Particulier';
+    }
+
+    // Vérifie s'il y a un prénom + nom (2 à 3 mots alphabétiques courts hors noms de lieux) sur une ligne du bloc destinataire
+    const blockLines = String(recipientBlock || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const streetRegex = /\b(?:\d+\s*(?:bis|ter)?\s*)?(?:rue|avenue|av|boulevard|bd|chemin|impasse|place|quai|route|all[ée]e|lotissement|zac|zi|za|bp)\b/i;
+    const personLikeLines = blockLines.filter(l => {
+      if (streetRegex.test(l)) return false;
+      if (/\b\d{5}\b/.test(l)) return false;
+      if (/^(?:FR|FRANCE|DE|ES|IT|EL|GR|LU|BE)$/i.test(l)) return false;
+      if (/^(?:TEL|PHONE|REF|COLIS|POIDS|LE|TRK|CON|RECEPISE|MASTER|ETD|LIL|AM)\b/i.test(l)) return false;
+      const words = l.split(/\s+/).filter(w => /^[\p{L}«»'-]{2,}$/u.test(w));
+      return words.length >= 2 && words.length <= 4;
+    });
+
+    if (personLikeLines.length > 0) {
+      return 'Particulier';
+    }
+
+    // Par défaut sur étiquette non typée
+    return 'Particulier';
   }
 
   async function handleOcrPhoto(event) {
     const file = event.target.files && event.target.files[0];
     if (!file) return;
     const statusEl = document.getElementById('ocrStatus');
-    statusEl.textContent = 'Lecture du texte en cours (en mémoire, sans sauvegarde photo)...';
+    statusEl.textContent = 'Lecture des étiquettes en cours (rotation auto + nettoyage, sans stockage photo)...';
 
     let imgUrl = '';
+    let worker = null;
     try {
       imgUrl = URL.createObjectURL(file);
-      const worker = await Tesseract.createWorker('fra');
-      const ret = await worker.recognize(imgUrl);
-      await worker.terminate();
+      const img = await new Promise((resolve, reject) => {
+        const im = new Image();
+        im.onload = () => resolve(im);
+        im.onerror = () => reject(new Error("Impossible de charger l'image."));
+        im.src = imgUrl;
+      });
 
-      const text = (ret && ret.data && ret.data.text) ? ret.data.text.trim() : '';
-      document.getElementById('ocrRawText').value = text;
+      worker = await Tesseract.createWorker('fra');
+      await worker.setParameters({
+        tessedit_pageseg_mode: Tesseract.PSM.AUTO
+      });
 
-      const parsed = parseOcrLabelText(text);
-      if (parsed.address) document.getElementById('ocrAddr').value = parsed.address;
-      if (parsed.tracking) document.getElementById('ocrTracking').value = parsed.tracking;
-      document.getElementById('ocrCommit').value = parsed.commit;
+      // Teste 0° puis si adresse incomplète (ex. FedEx horizontal), teste 90° et 270°
+      const anglesToTry = [0, 90, 270];
+      let bestParsed = null;
+      let bestScore = -1;
 
-      statusEl.textContent = text ? 'Texte extrait — vérifiez ou ajustez avant ajout.' : 'Aucun texte lisible détecté.';
+      for (const angle of anglesToTry) {
+        const canvas = buildRotatedCanvas(img, angle);
+        const ret = await worker.recognize(canvas);
+        const raw = (ret && ret.data && ret.data.text) ? ret.data.text.trim() : '';
+        const parsed = parseOcrLabelText(raw);
+        const sc = scoreLabelCandidate(parsed);
+
+        if (sc > bestScore) {
+          bestScore = sc;
+          bestParsed = parsed;
+        }
+        // Si code postal + rue trouvés dès 0°, inutile de lancer d'autres rotations
+        if (angle === 0 && /\b\d{5}\b/.test(parsed.address) && parsed.address.includes(',')) {
+          break;
+        }
+      }
+
+      const finalParsed = bestParsed || { cleanText: '', address: '', tracking: '', commit: '18:00' };
+      const finalText = finalParsed.cleanText || '';
+
+      document.getElementById('ocrRawText').value = finalText;
+      if (finalParsed.address) document.getElementById('ocrAddr').value = finalParsed.address;
+      if (finalParsed.tracking) document.getElementById('ocrTracking').value = finalParsed.tracking;
+      document.getElementById('ocrCommit').value = finalParsed.commit;
+      if (finalParsed.recipientType) {
+        setType(finalParsed.recipientType);
+        const selType = document.getElementById('ocrType');
+        if (selType) selType.value = finalParsed.recipientType;
+      }
+
+      statusEl.textContent = finalText
+        ? 'Texte extrait et nettoyé — vérifiez l\'adresse avant ajout.'
+        : 'Aucun texte fiable détecté ; cadrez l\'adresse et le code postal.';
     } catch (err) {
       statusEl.textContent = 'Erreur OCR : ' + err.message;
     } finally {
+      if (worker) {
+        try { await worker.terminate(); } catch (_) {}
+      }
       if (imgUrl) URL.revokeObjectURL(imgUrl);
       event.target.value = '';
     }
@@ -1214,6 +1443,8 @@
     const addr = document.getElementById('ocrAddr').value.trim();
     const tr = document.getElementById('ocrTracking').value.trim();
     const cm = document.getElementById('ocrCommit').value;
+    const tpEl = document.getElementById('ocrType');
+    if (tpEl && tpEl.value) setType(tpEl.value);
     if (!addr) {
       alert("Indiquez ou vérifiez l'adresse détectée avant d'ajouter.");
       return;
@@ -1335,9 +1566,9 @@
             if (!addr || !ville) continue;
 
             const optVal = idxOpt >= 0 ? String(row[idxOpt] || '').trim().toUpperCase() : '';
-            const proKeywords = ['SARL', 'SAS', 'PHARMACIE', 'GARAGE', 'SELARL', 'SOCIETE', 'LOCKER', 'PERIFERI', 'TELECOM', 'MOTORPSORT', 'CREATIONS', 'IMPRIMERIE', 'CABINET', 'DOCTEUR', 'CLINIQUE', 'LOG'];
-            const looksPro = proKeywords.some(k => custName.toUpperCase().includes(k) || addr.toUpperCase().includes(k));
-            rawType = (optVal === 'RES' && !looksPro) ? 'Particulier' : 'Pro';
+            const combinedExcel = `${custName} ${addr} ${ville}`;
+            const detectedExcelType = detectRecipientType(combinedExcel, addr, `${cp} ${ville}`, combinedExcel);
+            rawType = optVal === 'RES' ? detectedExcelType : (detectedExcelType === 'Pro' ? 'Pro' : 'Pro');
 
             const cVal = idxCommit >= 0 ? row[idxCommit] : '';
             if (typeof cVal === 'number' && cVal > 0 && cVal < 1) {
