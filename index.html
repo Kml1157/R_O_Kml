@@ -323,6 +323,61 @@
       display: block;
     }
 
+  
+    /* Modale RGPD & Confidentialité */
+    .rgpd-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.78);
+      z-index: 1500;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .rgpd-card {
+      background: #fff;
+      width: 100%;
+      max-width: 540px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.35);
+      border-top: 5px solid var(--blue);
+    }
+    .rgpd-card h2 { font-size: 1.08rem; color: var(--navy); margin-bottom: 8px; }
+    .rgpd-list { font-size: 0.8rem; color: var(--text); line-height: 1.45; margin-left: 16px; margin-bottom: 10px; }
+    .rgpd-list li { margin-bottom: 5px; }
+    .rgpd-consent-box {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin: 10px 0 12px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      font-size: 0.82rem;
+      color: var(--navy);
+    }
+    .rgpd-consent-box input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+    .btn-rgpd-link {
+      background: rgba(255,255,255,0.16);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.32);
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
   </style>
 </head>
 <body>
@@ -331,6 +386,7 @@
   <h1>
     <span>🚚 Route optimizer by Kml</span>
     <div class="header-right">
+      <button type="button" class="btn-rgpd-link" onclick="openRgpdModal()">🛡️ RGPD</button>
       <span class="badge-count" id="stopCounter">0 / 120</span>
       
     </div>
@@ -387,6 +443,13 @@
           <input type="text" id="telemetryUrl" placeholder="https://script.google.com/macros/s/.../exec" onchange="saveConfig()" />
         </div>
         <div class="meta-tag" id="deviceSummary"></div>
+        <div style="margin-top:10px; padding-top:10px; border-top:1px solid #e2e8f0; display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span id="rgpdStatusTag" style="font-size:0.76rem; color:var(--muted); font-weight:600;"></span>
+            <button type="button" class="btn-outline" style="width:auto; padding:5px 10px; font-size:0.76rem;" onclick="openRgpdModal()">🛡️ Préférences RGPD</button>
+          </div>
+          <button type="button" class="btn-danger-sm" style="width:100%; padding:9px; font-size:0.82rem;" onclick="wipeAllLocalData()">🗑️ Effacer toutes mes données locales (colis, cache GPS, suivi)</button>
+        </div>
       </div>
     </details>
   </div>
@@ -555,6 +618,33 @@
   </div>
 </div>
 
+<!-- MODALE INFORMATION & CONSENTEMENT RGPD -->
+<div id="rgpdModal" class="rgpd-modal">
+  <div class="rgpd-card">
+    <h2>🛡️ Confidentialité &amp; Conformité RGPD</h2>
+    <p style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">
+      Informations sur le traitement des données dans <strong>Route optimizer by Kml</strong> :
+    </p>
+    <ul class="rgpd-list">
+      <li><strong>Responsable du traitement :</strong> L'éditeur de l'application (<em>Kml</em>) pour le suivi statistique facultatif, et chaque utilisateur / entreprise utilisatrice pour les adresses de livraison saisies lors de sa tournée.</li>
+      <li><strong>Purge automatique à 1 heure :</strong> Tous les colis enregistrés, résultats de tournée et le cache GPS local sont <strong>automatiquement effacés 1 heure</strong> après la dernière activité (et purgeables à tout moment en 1 clic).</li>
+      <li><strong>Photos d'étiquettes (OCR) :</strong> Lues uniquement en mémoire vive sur votre appareil puis détruites immédiatement. Aucune image n'est sauvegardée ni envoyée.</li>
+      <li><strong>Calcul d'itinéraire :</strong> Les adresses sont transmises à la <em>Base Adresse Nationale (data.gouv.fr)</em> et à <em>OpenStreetMap / OSRM</em> uniquement pour obtenir les coordonnées GPS et temps de trajet.</li>
+      <li><strong>Mesure d'utilisation anonyme &amp; département :</strong> Aucune adresse IP, position GPS, adresse client ni numéro de suivi n'est envoyé vers Google Sheets. Par défaut, seul un compteur technique <strong>100 % anonyme</strong> (ouvertures, calculs, arrêts, km, département déduit localement du code postal ex. <code>57</code>, remarques) est transmis sans identifiant d'appareil. Si vous cochez la case ci-dessous, un identifiant technique d'appareil (<code>DEV-...</code>) est activé pour distinguer les postes.</li>
+    </ul>
+
+    <label class="rgpd-consent-box" for="rgpdTelemetryCheckbox">
+      <input type="checkbox" id="rgpdTelemetryCheckbox" />
+      <span>J'autorise l'association d'un identifiant technique d'appareil (<code>DEV-...</code>) aux statistiques d'utilisation envoyées vers Google Sheets (facultatif — sinon les statistiques restent 100 % anonymes).</span>
+    </label>
+
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button type="button" class="btn btn-outline" style="flex:1;" onclick="saveRgpdChoice(false)">Rester en mode anonyme</button>
+      <button type="button" class="btn btn-primary" style="flex:1;" onclick="saveRgpdChoice(true)">Enregistrer mon choix</button>
+    </div>
+  </div>
+</div>
+
 <script>
   // =========================================================================
   // CONFIGURATION D'ACCÈS & SUIVI (MODIFIABLE AVANT DÉPLOIEMENT)
@@ -589,7 +679,27 @@
   }
 
   // URL par défaut du Google Apps Script (peut aussi être collée dans Paramètres)
-  const DEFAULT_TELEMETRY_URL = "https://script.google.com/macros/s/AKfycbz0jGYhwXr6gRuOtJ5qE3WkAmLG8fsHTXm2xDb4nyBVb3npwjvTAWc__Fop3FZgQsWj_Q/exec";
+  const DEFAULT_TELEMETRY_URL = "https://script.google.com/macros/s/AKfycbxfUAnwZtCSKfzrq10nAfAKiNBXfcShtT_yyrcdlrZQU4oH7ZEQHhVdkS1Lq7yW768s/exec";
+
+  const DATA_TTL_MS = 60 * 60 * 1000; // Purge automatique après 1 heure
+
+  function purgeExpiredTourData(force = false) {
+    const now = Date.now();
+    const lastActive = parseInt(localStorage.getItem('kml_last_activity_ts') || '0', 10);
+    if (force || (lastActive > 0 && (now - lastActive) > DATA_TTL_MS)) {
+      localStorage.removeItem('kml_stops_v1');
+      localStorage.removeItem('kml_geocache_v1');
+      localStorage.removeItem('kml_last_activity_ts');
+      return true;
+    }
+    return false;
+  }
+
+  function touchActivityTimestamp() {
+    localStorage.setItem('kml_last_activity_ts', String(Date.now()));
+  }
+
+  purgeExpiredTourData(false);
 
   let currentType = 'Pro';
   let currentCommit = '12:00';
@@ -598,7 +708,61 @@
   let lastOptimizedRoute = [];
   let lastOptContext = null;
 
+  function hasTelemetryConsent() {
+    return localStorage.getItem('kml_rgpd_telemetry') === 'granted';
+  }
+
+  function openRgpdModal() {
+    const cb = document.getElementById('rgpdTelemetryCheckbox');
+    if (cb) cb.checked = hasTelemetryConsent();
+    document.getElementById('rgpdModal').style.display = 'flex';
+  }
+
+  function saveRgpdChoice(useCheckbox) {
+    const cb = document.getElementById('rgpdTelemetryCheckbox');
+    const granted = useCheckbox ? Boolean(cb && cb.checked) : false;
+    localStorage.setItem('kml_rgpd_seen', '1');
+    localStorage.setItem('kml_rgpd_telemetry', granted ? 'granted' : 'denied');
+    if (!granted) {
+      localStorage.removeItem('kml_device_id');
+    }
+    document.getElementById('rgpdModal').style.display = 'none';
+    updateHeaderAndDeviceInfo();
+    trackEvent('app_open', {
+      total_connections: getConnectionStats().totalConnections,
+      profile_connections: getConnectionStats().profileCount,
+      telemetry_mode: granted ? 'identified_device' : 'anonymous'
+    });
+  }
+
+  function wipeAllLocalData() {
+    if (!confirm("Effacer immédiatement toutes les données stockées sur cet appareil (colis, cache GPS, préférences et suivi) ?")) return;
+    const keysToRemove = [
+      'kml_stops_v1',
+      'kml_geocache_v1',
+      'kml_last_activity_ts',
+      'kml_device_id',
+      'kml_auth_code',
+      'kml_driver_label',
+      'kml_conn_stats_v1',
+      'kml_feedback_v1',
+      'kml_telemetry_url',
+      'kml_rgpd_telemetry',
+      'kml_rgpd_seen'
+    ];
+    keysToRemove.forEach(k => localStorage.removeItem(k));
+    stops = [];
+    geoCache = {};
+    lastOptimizedRoute = [];
+    lastOptContext = null;
+    document.getElementById('resultCard').style.display = 'none';
+    renderStops();
+    updateHeaderAndDeviceInfo();
+    alert("Toutes les données locales ont été effacées.");
+  }
+
   function getOrCreateDeviceId() {
+    if (!hasTelemetryConsent()) return 'Anonyme';
     let devId = localStorage.getItem('kml_device_id');
     if (!devId) {
       devId = 'DEV-' + Math.random().toString(36).substring(2, 6).toUpperCase() + '-' + Date.now().toString(36).slice(-4).toUpperCase();
@@ -614,7 +778,6 @@
     return `${isMobile ? 'Mobile' : 'Desktop'} (${platform})`;
   }
 
-  const deviceId = getOrCreateDeviceId();
   const deviceInfo = detectDeviceType();
 
   function getTelemetryUrl() {
@@ -627,22 +790,74 @@
     localStorage.setItem('kml_telemetry_url', urlInput);
   }
 
-  // Envoi silencieux d'un événement (ouverture, calcul, export) vers Google Sheets
+  const DEPT_NAMES = {
+    '01':'Ain','02':'Aisne','03':'Allier','04':'Alpes-de-Haute-Provence','05':'Hautes-Alpes',
+    '06':'Alpes-Maritimes','07':'Ardèche','08':'Ardennes','09':'Ariège','10':'Aube',
+    '11':'Aude','12':'Aveyron','13':'Bouches-du-Rhône','14':'Calvados','15':'Cantal',
+    '16':'Charente','17':'Charente-Maritime','18':'Cher','19':'Corrèze','2A':'Corse-du-Sud',
+    '2B':'Haute-Corse','21':'Côte-d\'Or','22':'Côtes-d\'Armor','23':'Creuse','24':'Dordogne',
+    '25':'Doubs','26':'Drôme','27':'Eure','28':'Eure-et-Loir','29':'Finistère',
+    '30':'Gard','31':'Haute-Garonne','32':'Gers','33':'Gironde','34':'Hérault',
+    '35':'Ille-et-Vilaine','36':'Indre','37':'Indre-et-Loire','38':'Isère','39':'Jura',
+    '40':'Landes','41':'Loir-et-Cher','42':'Loire','43':'Haute-Loire','44':'Loire-Atlantique',
+    '45':'Loiret','46':'Lot','47':'Lot-et-Garonne','48':'Lozère','49':'Maine-et-Loire',
+    '50':'Manche','51':'Marne','52':'Haute-Marne','53':'Mayenne','54':'Meurthe-et-Moselle',
+    '55':'Meuse','56':'Morbihan','57':'Moselle','58':'Nièvre','59':'Nord',
+    '60':'Oise','61':'Orne','62':'Pas-de-Calais','63':'Puy-de-Dôme','64':'Pyrénées-Atlantiques',
+    '65':'Hautes-Pyrénées','66':'Pyrénées-Orientales','67':'Bas-Rhin','68':'Haut-Rhin','69':'Rhône',
+    '70':'Haute-Saône','71':'Saône-et-Loire','72':'Sarthe','73':'Savoie','74':'Haute-Savoie',
+    '75':'Paris','76':'Seine-Maritime','77':'Seine-et-Marne','78':'Yvelines','79':'Deux-Sèvres',
+    '80':'Somme','81':'Tarn','82':'Tarn-et-Garonne','83':'Var','84':'Vaucluse',
+    '85':'Vendée','86':'Vienne','87':'Haute-Vienne','88':'Vosges','89':'Yonne',
+    '90':'Territoire de Belfort','91':'Essonne','92':'Hauts-de-Seine','93':'Seine-Saint-Denis',
+    '94':'Val-de-Marne','95':'Val-d\'Oise','971':'Guadeloupe','972':'Martinique',
+    '973':'Guyane','974':'La Réunion','976':'Mayotte'
+  };
+
+  function extractDeptFromAddress(addr) {
+    const m = String(addr || '').match(/\b(\d{5})\b/);
+    if (!m) return '';
+    const cp = m[1];
+    let code = cp.startsWith('97') || cp.startsWith('98') ? cp.slice(0, 3) : cp.slice(0, 2);
+    if (code === '20') {
+      code = parseInt(cp, 10) < 20200 ? '2A' : '2B';
+    }
+    return DEPT_NAMES[code] ? `${code} - ${DEPT_NAMES[code]}` : code;
+  }
+
+  function getTourDepartment() {
+    const counts = {};
+    for (const s of stops) {
+      const d = extractDeptFromAddress(s.address);
+      if (d) counts[d] = (counts[d] || 0) + 1;
+    }
+    const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    if (entries.length > 0) return entries[0][0];
+    const depotEl = document.getElementById('depotAddr');
+    if (depotEl && depotEl.value && !depotEl.value.includes('1 Rue André Maginot, 57365 Flévy')) {
+      return extractDeptFromAddress(depotEl.value);
+    }
+    return '';
+  }
+
+  // Envoi vers Google Sheets : compteur technique 100% anonyme par défaut, ou avec identifiant DEV-... si autorisé
   function trackEvent(eventName, extra = {}) {
     const url = getTelemetryUrl();
     if (!url) return;
-    const codeUsed = localStorage.getItem('kml_auth_code') || '';
-    const driverLabel = localStorage.getItem('kml_driver_label') || '';
+    const identified = hasTelemetryConsent();
+    const codeUsed = identified ? (localStorage.getItem('kml_auth_code') || '') : '';
+    const driverLabel = identified ? (localStorage.getItem('kml_driver_label') || '') : '';
     const payload = {
       timestamp: new Date().toISOString(),
       event: eventName,
       code: codeUsed,
       driver: driverLabel,
       driver_profile: getDriverProfileKey(),
-      device_id: deviceId,
-      device_type: deviceInfo,
-      screen: `${window.screen.width}x${window.screen.height}`,
-      referrer: document.referrer || 'direct',
+      device_id: identified ? getOrCreateDeviceId() : 'Anonyme',
+      device_type: identified ? deviceInfo : 'Non identifié',
+      screen: identified ? `${window.screen.width}x${window.screen.height}` : '',
+      department: getTourDepartment(),
+      referrer: 'direct',
       ...extra
     };
     try {
@@ -663,20 +878,46 @@
     const prof = DRIVER_PROFILES[getDriverProfileKey()] || DRIVER_PROFILES.standard;
     const cStats = getConnectionStats();
     document.getElementById('headerMeta').textContent =
-      `Profil: ${prof.label} (${prof.sec}s/pt)${label ? ' • ' + label : ''} • Connexions: ${cStats.profileCount}/${cStats.totalConnections}`;
+      `Profil: ${prof.label} (${prof.sec}s/pt)${label ? ' • ' + label : ''} • Purge auto: 1h`;
     document.getElementById('deviceSummary').textContent =
-      `Profil actif : ${prof.label} (${prof.sec}s/pt) • Appareil : ${deviceId} — ${deviceInfo} • Connexions profil: ${cStats.profileCount} • Total: ${cStats.totalConnections}`;
+      `Profil actif : ${prof.label} (${prof.sec}s/pt) • Appareil : ${getOrCreateDeviceId()} — ${deviceInfo} • Connexions: ${cStats.profileCount}/${cStats.totalConnections}`;
+    const rgpdTag = document.getElementById('rgpdStatusTag');
+    if (rgpdTag) {
+      rgpdTag.textContent = hasTelemetryConsent()
+        ? '🛡️ Suivi Sheets : Identifiant appareil activé (purge colis 1h)'
+        : '🛡️ Suivi Sheets : Compteur 100% anonyme (purge colis 1h)';
+    }
     renderFeedbackHistory();
   }
 
-  // Initialisation directe sans écran de verrouillage
+  // Vérification périodique toutes les minutes pour effacer automatiquement les données après 1h d'inactivité
+  setInterval(() => {
+    if (purgeExpiredTourData(false) && stops.length > 0) {
+      stops = [];
+      geoCache = {};
+      lastOptimizedRoute = [];
+      lastOptContext = null;
+      document.getElementById('resultCard').style.display = 'none';
+      renderStops();
+    }
+  }, 60 * 1000);
+
+  // Initialisation directe + affichage modale RGPD au premier accès
   (function initAuth() {
     document.getElementById('telemetryUrl').value = getTelemetryUrl();
     const savedDriver = localStorage.getItem('kml_driver_label') || '';
     applyDriverProfile(getDriverProfileKey(), false);
     recordConnection('OPEN', savedDriver);
     updateHeaderAndDeviceInfo();
-    trackEvent('app_open', { total_connections: getConnectionStats().totalConnections, profile_connections: getConnectionStats().profileCount });
+    if (!localStorage.getItem('kml_rgpd_seen')) {
+      openRgpdModal();
+    } else {
+      trackEvent('app_open', {
+        total_connections: getConnectionStats().totalConnections,
+        profile_connections: getConnectionStats().profileCount,
+        telemetry_mode: hasTelemetryConsent() ? 'identified_device' : 'anonymous'
+      });
+    }
   })();
 
   // =========================================================================
@@ -696,6 +937,7 @@
 
   function saveStops() {
     localStorage.setItem('kml_stops_v1', JSON.stringify(stops));
+    if (stops.length > 0) touchActivityTimestamp();
     renderStops();
   }
 
@@ -1201,7 +1443,7 @@
       const k = q.toLowerCase();
       if (geoCache[k]) {
         geoCache[primaryKey] = geoCache[k];
-        localStorage.setItem('kml_geocache_v1', JSON.stringify(geoCache));
+        localStorage.setItem('kml_geocache_v1', JSON.stringify(geoCache)); touchActivityTimestamp();
         return geoCache[k];
       }
 
@@ -1217,7 +1459,7 @@
       if (coord && !Number.isNaN(coord.lat) && !Number.isNaN(coord.lon)) {
         geoCache[primaryKey] = coord;
         geoCache[k] = coord;
-        localStorage.setItem('kml_geocache_v1', JSON.stringify(geoCache));
+        localStorage.setItem('kml_geocache_v1', JSON.stringify(geoCache)); touchActivityTimestamp();
         return coord;
       }
     }
@@ -1225,7 +1467,7 @@
     // Ne jamais bloquer toute une tournée de 50 colis à cause d'une adresse non indexée
     const fallback = fallbackSectorCoord(address);
     geoCache[primaryKey] = fallback;
-    localStorage.setItem('kml_geocache_v1', JSON.stringify(geoCache));
+    localStorage.setItem('kml_geocache_v1', JSON.stringify(geoCache)); touchActivityTimestamp();
     return fallback;
   }
 
