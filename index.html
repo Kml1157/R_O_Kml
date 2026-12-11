@@ -1426,42 +1426,12 @@ textarea {
     return 'Particulier';
   }
 
-  function isCollecteLabel(val) {
-    const norm = String(val || '')
-      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-      .trim().toLowerCase();
-    if (!norm) return false;
-    return /^(?:pup|pu|pick|pickup|pick\s*-?\s*up|ram|ramasse|collect|collecte|enlev|enlevement|reprise|retour)$/.test(norm) ||
-      /(?:ramass|collect|pickup|pick\s*-?\s*up|enlev|reprise|retour)/.test(norm);
-  }
-
-  function detectExcelOperationMode(row, headers, isFedexFormat) {
-    // 1) Recherche d'une colonne dédiée (Opération / Mode / Collecte / Ramasse / Sens / Type)
-    const dedicatedIdx = headers.findIndex(h =>
-      ['operation', 'opération', 'mode', 'collecte', 'ramasse', 'pickup', 'sens', 'flux', 'activite', 'activité', 'activity'].includes(h)
-    );
-    if (dedicatedIdx >= 0 && isCollecteLabel(row[dedicatedIdx])) {
-      return 'Ramasse';
-    }
-
-    // 2) Dans un fichier type dispatch / FedEx, vérifier Disp # ou Type
-    if (isFedexFormat) {
-      const idxDisp = headers.indexOf('disp #');
-      const idxType = headers.indexOf('type');
-      const dispVal = idxDisp >= 0 ? String(row[idxDisp] || '').trim() : '';
-      const typeVal = idxType >= 0 ? String(row[idxType] || '').trim() : '';
-      if (isCollecteLabel(dispVal) || isCollecteLabel(typeVal)) {
-        return 'Ramasse';
-      }
-    }
-
-    // 3) Repli colonne J (index 9) comme historiquement prévu
-    const colJVal = row.length > 9 ? row[9] : '';
-    if (isCollecteLabel(colJVal)) {
-      return 'Ramasse';
-    }
-
-    return 'Livraison';
+  function detectExcelOperationMode(row) {
+    // Colonne J = index 9 (A=0, B=1, ..., J=9) : si occupée (non vide), la ligne est une ramasse
+    const colJVal = (Array.isArray(row) && row.length > 9 && row[9] !== undefined && row[9] !== null)
+      ? String(row[9]).trim()
+      : '';
+    return colJVal !== '' ? 'Ramasse' : 'Livraison';
   }
 
   function handleExcelImport(event) {
@@ -1533,7 +1503,7 @@ textarea {
             rawCommit = String(row[5] || '18:00').trim();
           }
 
-          const normMode = detectExcelOperationMode(row, headers, isFedexFormat);
+          const normMode = detectExcelOperationMode(row);
           const colIVal = row.length > 8 ? row[8] : '';
 
           if (isFedexFormat && colIVal !== undefined && colIVal !== null && String(colIVal).trim() !== '') {
