@@ -1426,6 +1426,44 @@ textarea {
     return 'Particulier';
   }
 
+  function isCollecteLabel(val) {
+    const norm = String(val || '')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .trim().toLowerCase();
+    if (!norm) return false;
+    return /^(?:pup|pu|pick|pickup|pick\s*-?\s*up|ram|ramasse|collect|collecte|enlev|enlevement|reprise|retour)$/.test(norm) ||
+      /(?:ramass|collect|pickup|pick\s*-?\s*up|enlev|reprise|retour)/.test(norm);
+  }
+
+  function detectExcelOperationMode(row, headers, isFedexFormat) {
+    // 1) Recherche d'une colonne dédiée (Opération / Mode / Collecte / Ramasse / Sens / Type)
+    const dedicatedIdx = headers.findIndex(h =>
+      ['operation', 'opération', 'mode', 'collecte', 'ramasse', 'pickup', 'sens', 'flux', 'activite', 'activité', 'activity'].includes(h)
+    );
+    if (dedicatedIdx >= 0 && isCollecteLabel(row[dedicatedIdx])) {
+      return 'Ramasse';
+    }
+
+    // 2) Dans un fichier type dispatch / FedEx, vérifier Disp # ou Type
+    if (isFedexFormat) {
+      const idxDisp = headers.indexOf('disp #');
+      const idxType = headers.indexOf('type');
+      const dispVal = idxDisp >= 0 ? String(row[idxDisp] || '').trim() : '';
+      const typeVal = idxType >= 0 ? String(row[idxType] || '').trim() : '';
+      if (isCollecteLabel(dispVal) || isCollecteLabel(typeVal)) {
+        return 'Ramasse';
+      }
+    }
+
+    // 3) Repli colonne J (index 9) comme historiquement prévu
+    const colJVal = row.length > 9 ? row[9] : '';
+    if (isCollecteLabel(colJVal)) {
+      return 'Ramasse';
+    }
+
+    return 'Livraison';
+  }
+
   function handleExcelImport(event) {
     const file = event.target.files[0];
     if (!file) return;
@@ -1440,23 +1478,29 @@ textarea {
         const headers = (rows[0] || []).map(h => String(h || '').trim().toLowerCase());
         const isFedexFormat = headers.includes('address') && headers.includes('city') && headers.includes('postal');
 
+        const idxSeq = headers.indexOf('seq #');
+        const idxDisp = headers.indexOf('disp #');
+        const idxCust = headers.indexOf('customer name');
+        const idxAddr = headers.indexOf('address');
+        const idxCity = headers.indexOf('city');
+        const idxPostal = headers.indexOf('postal');
+        const idxCommit = headers.indexOf('close/commit');
+        const idxOpt = headers.indexOf('opt');
+        const idxPcs = headers.indexOf('pcs');
+
         for (let r = 1; r < rows.length; r++) {
           const row = rows[r];
           if (!row || row.length < 2) continue;
 
-          let tracking = '', addr = '', cp = '', ville = '', custName = '', rawType = '', rawCommit = '';
+          let tracking = '', addr = '', cp = '', ville = '', custName = '', rawType = '', rawCommit = '', cVal = '';
+          let pkgCount = 1;
 
           if (isFedexFormat) {
-            const idxSeq = headers.indexOf('seq #');
-            const idxCust = headers.indexOf('customer name');
-            const idxAddr = headers.indexOf('address');
-            const idxCity = headers.indexOf('city');
-            const idxPostal = headers.indexOf('postal');
-            const idxCommit = headers.indexOf('close/commit');
-            const idxOpt = headers.indexOf('opt');
-
             custName = idxCust >= 0 ? String(row[idxCust] || '').trim() : '';
-            tracking = (idxSeq >= 0 && row[idxSeq] !== undefined ? 'SEQ-' + String(row[idxSeq]).trim() : '') || custName;
+            const seqRaw = idxSeq >= 0 && row[idxSeq] !== undefined && String(row[idxSeq]).trim() !== ''
+              ? String(row[idxSeq]).trim()
+              : (idxDisp >= 0 && String(row[idxDisp] || '').trim() !== '' ? String(row[idxDisp]).trim() : '');
+            tracking = (seqRaw ? 'SEQ-' + seqRaw : '') || custName;
             addr = idxAddr >= 0 ? String(row[idxAddr] || '').trim() : '';
             ville = idxCity >= 0 ? String(row[idxCity] || '').trim() : '';
             cp = idxPostal >= 0 ? String(row[idxPostal] || '').trim() : '';
@@ -1465,9 +1509,12 @@ textarea {
             const optVal = idxOpt >= 0 ? String(row[idxOpt] || '').trim().toUpperCase() : '';
             const combinedExcel = `${custName} ${addr} ${ville}`;
             const detectedExcelType = detectRecipientType(combinedExcel, addr, `${cp} ${ville}`, combinedExcel);
-            rawType = optVal === 'RES' ? detectedExcelType : (detectedExcelType === 'Pro' ? 'Pro' : 'Pro');
+            rawType = optVal === 'RES' ? detectedExcelType : 'Pro';
 
-            const cVal = idxCommit >= 0 ? row[idxCommit] : '';
+            const pcsRaw = idxPcs >= 0 ? parseInt(String(row[idxPcs] || '1').replace(/[^0-9]/g, ''), 10) : 1;
+            pkgCount = (!Number.isNaN(pcsRaw) && pcsRaw > 0) ? pcsRaw : 1;
+
+            cVal = idxCommit >= 0 ? row[idxCommit] : '';
             if (typeof cVal === 'number' && cVal > 0 && cVal < 1) {
               const totalMin = Math.round(cVal * 24 * 60);
               const hh = String(Math.floor(totalMin / 60)).padStart(2, '0');
@@ -1486,9 +1533,8 @@ textarea {
             rawCommit = String(row[5] || '18:00').trim();
           }
 
+          const normMode = detectExcelOperationMode(row, headers, isFedexFormat);
           const colIVal = row.length > 8 ? row[8] : '';
-          const colJVal = row.length > 9 ? row[9] : '';
-          const normMode = detectOperationModeFromColJ(colJVal);
 
           if (isFedexFormat && colIVal !== undefined && colIVal !== null && String(colIVal).trim() !== '') {
             rawCommit = parseTimeFieldToHHMM(colIVal, normMode === 'Ramasse' ? '' : '18:00');
@@ -1502,7 +1548,6 @@ textarea {
 
           const fullAddr = [addr, [cp, ville].filter(Boolean).join(' ')].filter(Boolean).join(', ');
           const normType = String(rawType).toLowerCase().includes('pro') ? 'Pro' : 'Particulier';
-          const normCommit = rawCommit;
 
           if (stops.length < 120) {
             stops.push({
@@ -1512,7 +1557,8 @@ textarea {
               address: fullAddr,
               type: normType,
               mode: normMode,
-              commit: normCommit
+              commit: rawCommit,
+              pkgCount
             });
             imported++;
           }
@@ -1776,16 +1822,26 @@ textarea {
     return { distM, timeS };
   }
 
+  function parseHHMMToSec(tStr) {
+    if (!tStr) return null;
+    const parts = String(tStr).trim().split(':');
+    if (parts.length < 2) return null;
+    const h = parseInt(parts[0], 10);
+    const m = parseInt(parts[1], 10);
+    if (Number.isNaN(h) || Number.isNaN(m)) return null;
+    return h * 3600 + m * 60;
+  }
+
+  function getStopReadySec(st) {
+    return st && st.readyTime ? parseHHMMToSec(st.readyTime) : null;
+  }
+
   function getStopDeadlineSec(st) {
     if (!st || !st.commit) {
       return (st && st.mode === 'Ramasse') ? null : (18 * 3600);
     }
-    const parts = String(st.commit).split(':');
-    if (parts.length < 2) return 18 * 3600;
-    const h = parseInt(parts[0], 10);
-    const m = parseInt(parts[1], 10);
-    if (Number.isNaN(h) || Number.isNaN(m)) return 18 * 3600;
-    return h * 3600 + m * 60;
+    const parsed = parseHHMMToSec(st.commit);
+    return parsed !== null ? parsed : ((st && st.mode === 'Ramasse') ? null : (18 * 3600));
   }
 
   function optimizeSequence(mergedStops, distM, timeS, startSec, serviceSec) {
