@@ -405,12 +405,9 @@ textarea {
   <h1>
     <span>🚚 Kilo Mike Lima Route Optimizer</span>
     <div class="header-right">
-      
       <span class="badge-count" id="stopCounter">0 / 120</span>
-      
     </div>
   </h1>
-  
   <p id="headerMeta" style="font-size:0.72rem; color:#93c5fd; margin-top:2px;">Aide à la préparation avant départ • P1: 12h00 &gt; P2: Pro &gt; P3: Km</p>
 </header>
 
@@ -419,7 +416,7 @@ textarea {
   <!-- PARAMÈTRES TOURNÉE -->
   <div class="card">
     <details>
-      <summary>⚙️ Paramètres départ, vitesses VL &lt; 3,5t &amp; télémétrie</summary>
+      <summary id="summaryParams">⚙️ Paramètres départ, vitesses VL &lt; 3,5t &amp; télémétrie</summary>
       <div style="margin-top:12px;">
         <div style="margin-bottom:8px;">
           <label id="lblLang" for="langSelect">Langue / Language</label>
@@ -440,48 +437,48 @@ textarea {
           <input type="text" id="depotAddr" value="1 Rue André Maginot, 57365 Flévy, France" />
         </div>
         <div style="margin-bottom:8px;">
-          <label>Profil chauffeur (temps par point)</label>
+          <label id="lblDriverProfile">Profil chauffeur (temps par point)</label>
           <select id="driverProfileSelect" onchange="applyDriverProfile(this.value)">
-            <option value="standard">🚚 Standard — 90s par point</option>
-            <option value="confirme">⚡ Chauffeur confirmé — 45s par point</option>
-            <option value="novice">🔰 Novice — 120s par point</option>
+            <option value="standard" id="optProfStandard">🚚 Standard — 90s par point</option>
+            <option value="confirme" id="optProfConfirme">⚡ Chauffeur confirmé — 45s par point</option>
+            <option value="novice" id="optProfNovice">🔰 Novice — 120s par point</option>
           </select>
         </div>
         <div class="grid-2" style="margin-bottom:8px;">
           <div>
-            <label>Heure départ agence</label>
+            <label id="lblStartTime">Heure départ agence</label>
             <input type="time" id="startTime" value="08:00" />
           </div>
           <div>
-            <label>Temps d'arrêt par point (s)</label>
+            <label id="lblServiceSec">Temps d'arrêt par point (s)</label>
             <input type="number" id="serviceSec" value="90" min="0" title="Standard: 90s • Confirmé: 45s • Novice: 120s" />
           </div>
         </div>
         <div class="grid-3" style="margin-bottom:8px;">
           <div>
-            <label>Agglo (km/h)</label>
+            <label id="lblVUrbain">Agglo (km/h)</label>
             <input type="number" id="vUrbain" value="40" />
           </div>
           <div>
-            <label>Hors agglo</label>
+            <label id="lblVRoute">Hors agglo</label>
             <input type="number" id="vRoute" value="75" />
           </div>
           <div>
-            <label>Autoroute</label>
+            <label id="lblVAutoroute">Autoroute</label>
             <input type="number" id="vAutoroute" value="120" />
           </div>
         </div>
         <div>
-          <label>URL Google Apps Script (suivi ouvertures / calculs — optionnel)</label>
+          <label id="lblTelemetryUrl">URL Google Apps Script (suivi ouvertures / calculs — optionnel)</label>
           <input type="text" id="telemetryUrl" placeholder="https://script.google.com/macros/s/.../exec" onchange="saveConfig()" />
         </div>
         <div class="meta-tag" id="deviceSummary"></div>
         <div style="margin-top:10px; padding-top:10px; border-top:1px solid #e2e8f0; display:flex; flex-direction:column; gap:8px;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
             <span id="rgpdStatusTag" style="font-size:0.76rem; color:var(--muted); font-weight:600;"></span>
-            <button type="button" class="btn-outline" style="width:auto; padding:5px 10px; font-size:0.76rem;" onclick="openRgpdModal()">🛡️ Préférences RGPD</button>
+            <button type="button" id="btnRgpdPrefs" class="btn-outline" style="width:auto; padding:5px 10px; font-size:0.76rem;" onclick="openRgpdModal()">🛡️ Préférences RGPD</button>
           </div>
-          <button type="button" class="btn-danger-sm" style="width:100%; padding:9px; font-size:0.82rem;" onclick="wipeAllLocalData()">🗑️ Effacer toutes mes données locales (colis, cache GPS, suivi)</button>
+          <button type="button" id="btnWipeLocal" class="btn-danger-sm" style="width:100%; padding:9px; font-size:0.82rem;" onclick="wipeAllLocalData()">🗑️ Effacer toutes mes données locales (colis, cache GPS, suivi)</button>
         </div>
       </div>
     </details>
@@ -490,7 +487,7 @@ textarea {
   <!-- SAISIE RAPIDE PAR LE LIVREUR -->
   <div class="card">
     <div class="card-title">
-      <span>➕ Ajouter un point de livraison</span>
+      <span id="addStopTitleText">➕ Ajouter un point de livraison</span>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
         <label for="excelUpload" class="btn-outline" style="width:auto; margin:0; cursor:pointer;">📂 Importer Excel</label>
       </div>
@@ -498,20 +495,20 @@ textarea {
     </div>
 
     <div style="margin-bottom:8px;">
-      <label>Adresse complète (N° + Rue + Code Postal + Ville)</label>
+      <label id="lblInAddr">Adresse complète (N° + Rue + Code Postal + Ville)</label>
       <input type="text" id="inAddr" placeholder="Ex: 12 Rue Serpenoise, 57000 Metz" />
     </div>
 
     <div class="grid-2" style="margin-bottom:8px;">
       <div>
-        <label>Opération (Livraison / Ramasse)</label>
+        <label id="lblOpMode">Opération (Livraison / Ramasse)</label>
         <div class="toggle-group">
           <button type="button" id="btnModeLiv" class="toggle-btn mode-active-liv" onclick="setOpMode('Livraison')">📦 Livraison</button>
           <button type="button" id="btnModeRam" class="toggle-btn" onclick="setOpMode('Ramasse')">📥 Ramasse</button>
         </div>
       </div>
       <div>
-        <label>Type de destinataire</label>
+        <label id="lblRecipType">Type de destinataire</label>
         <div class="toggle-group">
           <button type="button" id="btnPro" class="toggle-btn active-pro" onclick="setType('Pro')">🏢 Pro</button>
           <button type="button" id="btnPart" class="toggle-btn" onclick="setType('Particulier')">🏠 Particulier</button>
@@ -521,7 +518,7 @@ textarea {
 
     <div class="grid-2" style="margin-bottom:8px;">
       <div>
-        <label>Commit / Heure limite <span id="commitOptionalHint" style="font-weight:400;"></span></label>
+        <label><span id="lblCommitField">Commit / Heure limite</span> <span id="commitOptionalHint" style="font-weight:400;"></span></label>
         <div class="toggle-group" style="margin-bottom:6px;">
           <button type="button" id="btn12" class="toggle-btn active-12" onclick="setCommit('12:00')">⚡ 12:00</button>
           <button type="button" id="btn18" class="toggle-btn" onclick="setCommit('18:00')">🕒 18:00</button>
@@ -532,21 +529,21 @@ textarea {
         </div>
       </div>
       <div>
-        <label>Tracking ID (optionnel)</label>
+        <label id="lblInTracking">Tracking ID (optionnel)</label>
         <input type="text" id="inTracking" placeholder="Ex: XX784512001" />
       </div>
     </div>
 
-    <button type="button" class="btn btn-primary" onclick="addStop()">Ajouter à la liste</button>
+    <button type="button" id="btnAddStopSubmit" class="btn btn-primary" onclick="addStop()">Ajouter à la liste</button>
   </div>
 
   <!-- LISTE DES POINTS SAISIS -->
   <div class="card" id="stopsListCard">
     <div class="card-title" style="flex-wrap:wrap; gap:6px;">
-      <span>📦 Colis enregistrés</span>
+      <span id="stopsListTitleText">📦 Colis enregistrés</span>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
-        <button type="button" class="btn-outline" style="width:auto; padding:5px 9px; font-size:0.78rem;" onclick="deduplicateStops(true)">🧹 Fusionner doublons</button>
-        <button type="button" class="btn-danger-sm" onclick="clearAllStops()">Tout vider</button>
+        <button type="button" id="btnDedupStops" class="btn-outline" style="width:auto; padding:5px 9px; font-size:0.78rem;" onclick="deduplicateStops(true)">🧹 Fusionner doublons</button>
+        <button type="button" id="btnClearStops" class="btn-danger-sm" onclick="clearAllStops()">Tout vider</button>
       </div>
     </div>
     <div id="modeFilterBar" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
@@ -555,88 +552,79 @@ textarea {
       <button type="button" id="filterRam" class="btn-outline" style="width:auto; padding:4px 10px; font-size:0.76rem; border-color:#7e22ce; color:#6b21a8;" onclick="setListModeFilter('Ramasse')">📥 Ramasses</button>
     </div>
     <div id="stopsList">
-      <p style="color:var(--muted); font-size:0.85rem; text-align:center; padding:12px;">Aucun point ajouté. Saisissez une adresse ci-dessus ou importez votre fichier Excel.</p>
+      <p id="emptyStopsMsg" style="color:var(--muted); font-size:0.85rem; text-align:center; padding:12px;">Aucun point ajouté. Saisissez une adresse ci-dessus ou importez votre fichier Excel.</p>
     </div>
   </div>
 
   <!-- REMARQUES & SUGGESTIONS -->
-  <div class="card">
+  <div class="card" id="feedbackCard">
     <div class="card-title">
-      <span>💬 Remarques &amp; suggestions d'amélioration</span>
+      <span id="feedbackTitleText">💬 Remarques &amp; suggestions d'amélioration</span>
     </div>
-    <p style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">
+    <p id="feedbackDescText" style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">
       Évaluez l'outil avant/après préparation de tournée ou notez une idée pour l'améliorer :
     </p>
     <div style="margin-bottom:8px;">
       <textarea id="feedbackInput" rows="3" placeholder="Ex: Super rapide sur le tri du matin, il faudrait..."></textarea>
     </div>
     <div style="display:flex; gap:8px; align-items:center;">
-      <button type="button" class="btn btn-outline" style="width:auto;" onclick="submitFeedback()">Envoyer la remarque</button>
+      <button type="button" id="btnSubmitFeedback" class="btn btn-outline" style="width:auto;" onclick="submitFeedback()">Envoyer la remarque</button>
       <span id="feedbackStatus" style="font-size:0.8rem; font-weight:600; color:var(--green-txt);"></span>
     </div>
     <div id="feedbackHistory" class="meta-tag"></div>
   </div>
 
-    <!-- PROGRESSION -->
+  <!-- PROGRESSION -->
   <div id="progressBox"></div>
 
   <!-- RÉSULTAT TOURNÉE OPTIMISÉE -->
   <div class="card" id="resultCard" style="display:none;">
     <div class="card-title" style="flex-wrap:wrap; gap:6px;">
-      <span>🧭 Feuille de route optimisée</span>
+      <span id="resultCardTitleText">🧭 Feuille de route optimisée</span>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
-        <button type="button" class="btn-outline" style="width:auto; border-color:#dc2626; color:#dc2626;" onclick="exportPdf()">📄 Export PDF</button>
-        <button type="button" class="btn-outline" style="width:auto;" onclick="exportExcel()">📥 Export Excel</button>
+        <button type="button" id="btnExportPdf" class="btn-outline" style="width:auto; border-color:#dc2626; color:#dc2626;" onclick="exportPdf()">📄 Export PDF</button>
+        <button type="button" id="btnExportExcel" class="btn-outline" style="width:auto;" onclick="exportExcel()">📥 Export Excel</button>
       </div>
     </div>
 
     <div class="kpi-bar">
       <div class="kpi-box">
         <div class="kpi-val" id="kpiStops">0</div>
-        <div class="kpi-lbl">Arrêts</div>
+        <div class="kpi-lbl" id="kpiStopsLbl">Arrêts</div>
       </div>
       <div class="kpi-box">
         <div class="kpi-val" id="kpiKm">0 km</div>
-        <div class="kpi-lbl">Distance tot.</div>
+        <div class="kpi-lbl" id="kpiKmLbl">Distance tot.</div>
       </div>
       <div class="kpi-box">
         <div class="kpi-val" id="kpiBascules">0</div>
-        <div class="kpi-lbl">Bascules Lambda</div>
+        <div class="kpi-lbl" id="kpiBasculesLbl">Bascules Lambda</div>
       </div>
     </div>
 
     <div id="routeOutput"></div>
-    <div class="disclaimer-box" style="margin-top:12px;">
-      <strong>⚠️ Avertissement :</strong> Les données, horaires (ETA), distances et ordres de passage affichés sont fournis à titre purement consultatif et ont pour but d'aider à la décision. Cet outil peut comporter des erreurs ou approximations : l'entière responsabilité incombe à l'utilisateur, qui doit faire preuve de bon sens et suivre strictement la réglementation routière en vigueur ainsi que les consignes de sécurité obligatoires.
+    <div class="disclaimer-box result-disclaimer-box" style="margin-top:12px;">
+      <strong class="disclaimer-strong">⚠️ Avertissement :</strong> <span class="disclaimer-body">Les données, horaires (ETA), distances et ordres de passage affichés sont fournis à titre purement consultatif et ont pour but d'aider à la décision. Cet outil peut comporter des erreurs ou approximations : l'entière responsabilité incombe à l'utilisateur, qui doit faire preuve de bon sens et suivre strictement la réglementation routière en vigueur ainsi que les consignes de sécurité obligatoires.</span>
     </div>
 
   </div>
 
 </div>
 
-
-  <!-- AVERTISSEMENT RESPONSABILITÉ & RÉGLEMENTATION -->
-  <div class="card">
-    <div class="disclaimer-box">
-      <strong>⚠️ Avertissement important :</strong> Les données, horaires (ETA), distances et ordres de passage affichés sont fournis à titre purement consultatif et ont pour but d'aider à la décision. Cet outil peut comporter des erreurs ou approximations : l'entière responsabilité incombe à l'utilisateur, qui doit faire preuve de bon sens et suivre strictement la réglementation routière en vigueur ainsi que les consignes de sécurité obligatoires.
-    </div>
+<!-- AVERTISSEMENT RESPONSABILITÉ & RÉGLEMENTATION -->
+<div class="card" id="bottomDisclaimerCard" style="max-width:720px; margin:0 auto 12px;">
+  <div class="disclaimer-box">
+    <strong class="disclaimer-strong">⚠️ Avertissement important :</strong> <span class="disclaimer-body">Les données, horaires (ETA), distances et ordres de passage affichés sont fournis à titre purement consultatif et ont pour but d'aider à la décision. Cet outil peut comporter des erreurs ou approximations : l'entière responsabilité incombe à l'utilisateur, qui doit faire preuve de bon sens et suivre strictement la réglementation routière en vigueur ainsi que les consignes de sécurité obligatoires.</span>
   </div>
+</div>
 
-
-  <div id="bottomRgpdLine" style="max-width:720px; margin:10px auto 6px; padding:0 12px; font-size:0.7rem; color:var(--muted); text-align:center;">
-    Données traitées localement et purgées automatiquement après 1 heure — Aucune donnée client transmise.
-  </div>
+<div id="bottomRgpdLine" style="max-width:720px; margin:10px auto 6px; padding:0 12px; font-size:0.7rem; color:var(--muted); text-align:center;">
+  Données traitées localement et purgées automatiquement après 1 heure — Aucune donnée client transmise.
+</div>
 
 <div class="sticky-footer">
   <div class="inner">
     <button type="button" class="btn btn-accent" onclick="runOptimization()">🚀 Calculer l'itinéraire optimal</button>
-  </div>
-</div>
-
-<div class="grid-2">
-      <button type="button" class="btn btn-outline" onclick="applyOcrToForm()">Remplir le formulaire</button>
-      <button type="button" class="btn btn-accent" style="padding:10px;" onclick="addStopFromOcr()">Ajouter directement</button>
-    </div>
   </div>
 </div>
 
@@ -726,17 +714,37 @@ textarea {
 </div>
 
 <script>
-  // =========================================================================
-  // CONFIGURATION D'ACCÈS & SUIVI (MODIFIABLE AVANT DÉPLOIEMENT)
-  // =========================================================================
-  // Codes valides : vous pouvez donner un code différent par personne/groupe
-  // pour repérer si un code est partagé sur plusieurs appareils.
   const VALID_CODES = ["les 12h avant 12h"];
   const DRIVER_PROFILES = {
     standard: { key: 'standard', label: 'Standard', sec: 90 },
     confirme: { key: 'confirme', label: 'Chauffeur confirmé', sec: 45 },
     novice: { key: 'novice', label: 'Novice', sec: 120 }
   };
+
+  function getCurrentLang() {
+    const l = localStorage.getItem('kml_lang') || 'fr';
+    return (typeof I18N !== 'undefined' && I18N[l]) ? l : 'fr';
+  }
+
+  function tr(key, vars = {}) {
+    const lang = getCurrentLang();
+    const dict = (typeof I18N !== 'undefined' && I18N[lang]) ? I18N[lang] : {};
+    const fb = (typeof I18N !== 'undefined' && I18N.fr) ? I18N.fr : {};
+    let str = dict[key] !== undefined ? dict[key] : (fb[key] !== undefined ? fb[key] : key);
+    for (const [k, v] of Object.entries(vars)) {
+      str = str.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v));
+    }
+    return str;
+  }
+
+  function getProfileLabel(key) {
+    const map = {
+      standard: tr('profStandardShort'),
+      confirme: tr('profConfirmeShort'),
+      novice: tr('profNoviceShort')
+    };
+    return map[key] || (DRIVER_PROFILES[key] && DRIVER_PROFILES[key].label) || 'Standard';
+  }
 
   function getDriverProfileKey() {
     const saved = localStorage.getItem('kml_driver_profile');
@@ -746,10 +754,8 @@ textarea {
   function applyDriverProfile(profileKey, syncOnlyUi = false) {
     const prof = DRIVER_PROFILES[profileKey] || DRIVER_PROFILES.standard;
     localStorage.setItem('kml_driver_profile', prof.key);
-    const lockSel = null;
     const paramSel = document.getElementById('driverProfileSelect');
     const svcInput = document.getElementById('serviceSec');
-    if (lockSel) lockSel.value = prof.key;
     if (paramSel) paramSel.value = prof.key;
     if (svcInput && !syncOnlyUi) svcInput.value = prof.sec;
     updateHeaderAndDeviceInfo();
@@ -758,10 +764,8 @@ textarea {
     }
   }
 
-  // URL par défaut du Google Apps Script (peut aussi être collée dans Paramètres)
   const DEFAULT_TELEMETRY_URL = "https://script.google.com/macros/s/AKfycbz0JNWCaR3EGcysGi4UxMM8p5evVG8FhPpxnFvtnh0EjtAdLYEp8bJIW9jEaq-QcZAzBA/exec";
-
-  const DATA_TTL_MS = 60 * 60 * 1000; // Purge automatique après 1 heure
+  const DATA_TTL_MS = 60 * 60 * 1000;
 
   function purgeExpiredTourData(force = false) {
     const now = Date.now();
@@ -783,8 +787,8 @@ textarea {
 
   let currentType = 'Pro';
   let currentCommit = '12:00';
-  let currentMode = 'Livraison'; // 'Livraison' | 'Ramasse'
-  let listModeFilter = 'ALL'; // 'ALL' | 'Livraison' | 'Ramasse'
+  let currentMode = 'Livraison';
+  let listModeFilter = 'ALL';
   let stops = JSON.parse(localStorage.getItem('kml_stops_v1') || '[]');
   let geoCache = JSON.parse(localStorage.getItem('kml_geocache_v1') || '{}');
   let lastOptimizedRoute = [];
@@ -818,7 +822,7 @@ textarea {
   }
 
   function wipeAllLocalData() {
-    if (!confirm("Effacer immédiatement toutes les données stockées sur cet appareil (colis, cache GPS, préférences et suivi) ?")) return;
+    if (!confirm(tr('confirmWipeAll'))) return;
     const keysToRemove = [
       'kml_stops_v1',
       'kml_geocache_v1',
@@ -840,11 +844,11 @@ textarea {
     document.getElementById('resultCard').style.display = 'none';
     renderStops();
     updateHeaderAndDeviceInfo();
-    alert("Toutes les données locales ont été effacées.");
+    alert(tr('alertWipedAll'));
   }
 
   function getOrCreateDeviceId() {
-    if (!hasTelemetryConsent()) return 'Anonyme';
+    if (!hasTelemetryConsent()) return tr('anonymousLabel');
     let devId = localStorage.getItem('kml_device_id');
     if (!devId) {
       devId = 'DEV-' + Math.random().toString(36).substring(2, 6).toUpperCase() + '-' + Date.now().toString(36).slice(-4).toUpperCase();
@@ -856,8 +860,9 @@ textarea {
   function detectDeviceType() {
     const ua = navigator.userAgent || '';
     const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
-    const platform = /iPhone|iPad|iPod/i.test(ua) ? 'iOS' : (/Android/i.test(ua) ? 'Android' : (/Win/i.test(ua) ? 'Windows' : (/Mac/i.test(ua) ? 'macOS' : 'Autre')));
-    return `${isMobile ? 'Mobile' : 'Desktop'} (${platform})`;
+    const platform = /iPhone|iPad|iPod/i.test(ua) ? 'iOS' : (/Android/i.test(ua) ? 'Android' : (/Win/i.test(ua) ? 'Windows' : (/Mac/i.test(ua) ? 'macOS' : tr('otherPlatform'))));
+    const kind = isMobile ? tr('deviceMobile') : tr('deviceDesktop');
+    return `${kind} (${platform})`;
   }
 
   const deviceInfo = detectDeviceType();
@@ -922,7 +927,6 @@ textarea {
     return '';
   }
 
-  // Envoi vers Google Sheets : compteur technique 100% anonyme par défaut, ou avec identifiant DEV-... si autorisé
   function trackEvent(eventName, extra = {}) {
     const url = getTelemetryUrl();
     if (!url) return;
@@ -935,8 +939,8 @@ textarea {
       code: codeUsed,
       driver: driverLabel,
       driver_profile: getDriverProfileKey(),
-      device_id: identified ? getOrCreateDeviceId() : 'Anonyme',
-      device_type: identified ? deviceInfo : 'Non identifié',
+      device_id: identified ? getOrCreateDeviceId() : tr('anonymousLabel'),
+      device_type: identified ? deviceInfo : tr('unidentifiedLabel'),
       screen: identified ? `${window.screen.width}x${window.screen.height}` : '',
       department: getTourDepartment(),
       referrer: 'direct',
@@ -957,22 +961,36 @@ textarea {
 
   function updateHeaderAndDeviceInfo() {
     const label = localStorage.getItem('kml_driver_label') || '';
-    const prof = DRIVER_PROFILES[getDriverProfileKey()] || DRIVER_PROFILES.standard;
+    const profKey = getDriverProfileKey();
+    const prof = DRIVER_PROFILES[profKey] || DRIVER_PROFILES.standard;
+    const profName = getProfileLabel(profKey);
     const cStats = getConnectionStats();
-    document.getElementById('headerMeta').textContent =
-      `Profil: ${prof.label} (${prof.sec}s/pt)${label ? ' • ' + label : ''} • P1: 12h00 > P2: Pro > P3: Km`;
-    document.getElementById('deviceSummary').textContent =
-      `Profil actif : ${prof.label} (${prof.sec}s/pt) • Appareil : ${getOrCreateDeviceId()} — ${deviceInfo} • Connexions: ${cStats.profileCount}/${cStats.totalConnections}`;
+    const hm = document.getElementById('headerMeta');
+    if (hm) {
+      hm.textContent = tr('headerMeta', {
+        profile: profName,
+        sec: prof.sec,
+        driverSuffix: label ? ' • ' + label : ''
+      });
+    }
+    const ds = document.getElementById('deviceSummary');
+    if (ds) {
+      ds.textContent = tr('deviceSummary', {
+        profile: profName,
+        sec: prof.sec,
+        devId: getOrCreateDeviceId(),
+        device: deviceInfo,
+        pCount: cStats.profileCount,
+        tCount: cStats.totalConnections
+      });
+    }
     const rgpdTag = document.getElementById('rgpdStatusTag');
     if (rgpdTag) {
-      rgpdTag.textContent = hasTelemetryConsent()
-        ? '🛡️ Suivi Sheets : Identifiant appareil activé (purge colis 1h)'
-        : '🛡️ Suivi Sheets : Compteur 100% anonyme (purge colis 1h)';
+      rgpdTag.textContent = hasTelemetryConsent() ? tr('rgpdTagIdentified') : tr('rgpdTagAnonymous');
     }
     renderFeedbackHistory();
   }
 
-  // Vérification périodique toutes les minutes pour effacer automatiquement les données après 1h d'inactivité
   setInterval(() => {
     if (purgeExpiredTourData(false) && stops.length > 0) {
       stops = [];
@@ -983,24 +1001,6 @@ textarea {
       renderStops();
     }
   }, 60 * 1000);
-
-  // Initialisation directe + affichage modale RGPD au premier accès
-  (function initAuth() {
-    document.getElementById('telemetryUrl').value = getTelemetryUrl();
-    const savedDriver = localStorage.getItem('kml_driver_label') || '';
-    applyDriverProfile(getDriverProfileKey(), false);
-    recordConnection('OPEN', savedDriver);
-    updateHeaderAndDeviceInfo();
-    if (!localStorage.getItem('kml_rgpd_seen')) {
-      openRgpdModal();
-    } else {
-      trackEvent('app_open', {
-        total_connections: getConnectionStats().totalConnections,
-        profile_connections: getConnectionStats().profileCount,
-        telemetry_mode: hasTelemetryConsent() ? 'identified_device' : 'anonymous'
-      });
-    }
-  })();
 
   // =========================================================================
   // GESTION DES POINTS & EXCEL
@@ -1020,7 +1020,7 @@ textarea {
     if (bLiv) bLiv.className = 'toggle-btn' + (currentMode === 'Livraison' ? ' mode-active-liv' : '');
     if (bRam) bRam.className = 'toggle-btn' + (currentMode === 'Ramasse' ? ' mode-active-ram' : '');
     if (bNoC) bNoC.style.display = currentMode === 'Ramasse' ? 'inline-flex' : 'none';
-    if (hint) hint.textContent = currentMode === 'Ramasse' ? '(optionnel si sans limite)' : '';
+    if (hint) hint.textContent = currentMode === 'Ramasse' ? tr('commitOptionalHint') : '';
     if (currentMode === 'Livraison' && !currentCommit) {
       setCommit('18:00');
     }
@@ -1068,7 +1068,6 @@ textarea {
     if (profKey === 'novice') {
       return effectiveBase === 90 ? 120 : effectiveBase;
     }
-    // Profil standard (90s par défaut, majoration multi-colis si base standard)
     if (effectiveBase === 90) {
       if (count > 12) return 150;
       if (count > 6) return 120;
@@ -1103,14 +1102,14 @@ textarea {
     const st = document.getElementById('feedbackStatus');
     if (!txt) {
       st.style.color = '#991b1b';
-      st.textContent = "Écrivez une remarque avant d'envoyer.";
+      st.textContent = tr('feedbackEmpty');
       return;
     }
     const list = JSON.parse(localStorage.getItem('kml_feedback_v1') || '[]');
     const entry = {
-      date: new Date().toLocaleString('fr-FR'),
+      date: new Date().toLocaleString(getCurrentLang()),
       code: localStorage.getItem('kml_auth_code') || '-',
-      driver: localStorage.getItem('kml_driver_label') || 'Anonyme',
+      driver: localStorage.getItem('kml_driver_label') || tr('anonymousLabel'),
       message: txt
     };
     list.unshift(entry);
@@ -1118,7 +1117,7 @@ textarea {
     trackEvent('feedback_submit', { remark: txt });
     document.getElementById('feedbackInput').value = '';
     st.style.color = '#166534';
-    st.textContent = "Remarque enregistrée !";
+    st.textContent = tr('feedbackSaved');
     renderFeedbackHistory();
   }
 
@@ -1130,10 +1129,8 @@ textarea {
       el.textContent = '';
       return;
     }
-    el.innerHTML = 'Dernière remarque enregistrée : <strong>' + escapeHtml(list[0].message) + '</strong> (' + escapeHtml(list[0].date) + ')';
+    el.innerHTML = tr('lastFeedbackPrefix') + ' <strong>' + escapeHtml(list[0].message) + '</strong> (' + escapeHtml(list[0].date) + ')';
   }
-
-  
 
   function normalizeAddressKey(addr) {
     let s = String(addr || '')
@@ -1196,7 +1193,7 @@ textarea {
 
   function deduplicateStops(showToast = true) {
     if (!stops.length) {
-      if (showToast) alert("Aucun colis à vérifier.");
+      if (showToast) alert(tr('alertNoStopsToMerge'));
       return 0;
     }
     const beforeCount = stops.length;
@@ -1214,9 +1211,9 @@ textarea {
     saveStops();
     if (showToast) {
       if (mergedCount > 0) {
-        alert(`${mergedCount} doublon(s) d'adresse fusionné(s) (${stops.length} point(s) conservé(s)).`);
+        alert(tr('alertMergedCount', { count: mergedCount, remaining: stops.length }));
       } else {
-        alert("Aucun doublon d'adresse détecté.");
+        alert(tr('alertNoDuplicates'));
       }
     }
     return mergedCount;
@@ -1258,11 +1255,11 @@ textarea {
     const addr = document.getElementById('inAddr').value.trim();
     const tracking = document.getElementById('inTracking').value.trim();
     if (!addr) {
-      alert("Veuillez renseigner une adresse complète.");
+      alert(tr('alertEnterAddress'));
       return;
     }
     if (stops.length >= 120) {
-      alert("Limite maximale de 120 points atteinte.");
+      alert(tr('alertMaxStops'));
       return;
     }
     stops.push({
@@ -1286,7 +1283,7 @@ textarea {
 
   function clearAllStops() {
     if (!stops.length) return;
-    if (confirm("Supprimer tous les points enregistrés ?")) {
+    if (confirm(tr('confirmClearStops'))) {
       stops = [];
       saveStops();
       document.getElementById('resultCard').style.display = 'none';
@@ -1348,6 +1345,12 @@ textarea {
     renderStops();
   }
 
+  function formatTypeBadgeText(type) {
+    if (type === 'Agence') return tr('typeAgency');
+    if (type === 'Pro') return tr('badgePro');
+    return tr('badgePart');
+  }
+
   function renderStops() {
     const livCount = stops.filter(s => s.mode !== 'Ramasse').length;
     const ramCount = stops.filter(s => s.mode === 'Ramasse').length;
@@ -1356,13 +1359,13 @@ textarea {
     const bAll = document.getElementById('filterAll');
     const bLiv = document.getElementById('filterLiv');
     const bRam = document.getElementById('filterRam');
-    if (bAll) bAll.textContent = `Tous (${stops.length})`;
-    if (bLiv) bLiv.textContent = `📦 Livraisons (${livCount})`;
-    if (bRam) bRam.textContent = `📥 Ramasses (${ramCount})`;
+    if (bAll) bAll.textContent = `${tr('filterAllLabel')} (${stops.length})`;
+    if (bLiv) bLiv.textContent = `${tr('filterLivLabel')} (${livCount})`;
+    if (bRam) bRam.textContent = `${tr('filterRamLabel')} (${ramCount})`;
 
     const container = document.getElementById('stopsList');
     if (!stops.length) {
-      container.innerHTML = '<p style="color:var(--muted); font-size:0.85rem; text-align:center; padding:12px;">Aucun point ajouté. Saisissez une adresse ci-dessus ou importez votre fichier Excel.</p>';
+      container.innerHTML = `<p id="emptyStopsMsg" style="color:var(--muted); font-size:0.85rem; text-align:center; padding:12px;">${escapeHtml(tr('emptyStopsMsg'))}</p>`;
       return;
     }
 
@@ -1373,26 +1376,27 @@ textarea {
     });
 
     if (!indexed.length) {
-      const label = listModeFilter === 'Ramasse' ? 'ramasse' : 'livraison';
-      container.innerHTML = `<p style="color:var(--muted); font-size:0.85rem; text-align:center; padding:12px;">Aucun point de type ${label} dans la liste.</p>`;
+      const label = listModeFilter === 'Ramasse' ? tr('modeRamLower') : tr('modeLivLower');
+      container.innerHTML = `<p style="color:var(--muted); font-size:0.85rem; text-align:center; padding:12px;">${escapeHtml(tr('noStopsForMode', { mode: label }))}</p>`;
       return;
     }
 
     container.innerHTML = indexed.map(({ s, i }) => {
       const isRam = s.mode === 'Ramasse';
-      const commitLabel = s.commit ? s.commit : (isRam ? 'Sans limite' : '18:00');
+      const commitLabel = s.commit ? s.commit : (isRam ? tr('noDeadline') : '18:00');
       const commitClass = s.commit === '12:00' ? 'pill-12' : 'pill-18';
+      const typeTxt = s.type === 'Pro' ? tr('badgePro') : tr('badgePart');
       return `
       <div class="stop-item ${isRam ? 'is-ramasse' : ''}">
         <div class="stop-info">
           <div class="stop-addr">${i + 1}. ${escapeHtml(s.address)}</div>
           <div class="stop-meta">
-            <button type="button" class="pill ${isRam ? 'pill-ramasse' : 'pill-ok'}" style="border:none; cursor:pointer;" onclick="toggleStopMode(${i})" title="Cliquer pour basculer Livraison / Ramasse">
-              ${isRam ? '📥 Ramasse' : '📦 Livraison'} ↻
+            <button type="button" class="pill ${isRam ? 'pill-ramasse' : 'pill-ok'}" style="border:none; cursor:pointer;" onclick="toggleStopMode(${i})" title="${escapeHtml(tr('titleToggleMode'))}">
+              ${isRam ? tr('badgeRamasse') : tr('badgeLivraison')} ↻
             </button>
-            <button type="button" class="pill ${commitClass}" style="border:none; cursor:pointer;" onclick="toggleStopCommit(${i})" title="Cliquer pour changer l'heure limite">${escapeHtml(commitLabel)} \u21bb</button>
-            <button type="button" class="pill ${s.type === 'Pro' ? 'pill-pro' : 'pill-part'}" style="border:none; cursor:pointer;" onclick="toggleStopType(${i})" title="Cliquer pour basculer Pro / Particulier">
-              ${s.type === 'Pro' ? '🏢 Pro' : '🏠 Particulier'}${s.type === 'Pro' && s.customerName ? ' — ' + escapeHtml(s.customerName) : ''} ↻
+            <button type="button" class="pill ${commitClass}" style="border:none; cursor:pointer;" onclick="toggleStopCommit(${i})" title="${escapeHtml(tr('titleToggleCommit'))}">${escapeHtml(commitLabel)} \u21bb</button>
+            <button type="button" class="pill ${s.type === 'Pro' ? 'pill-pro' : 'pill-part'}" style="border:none; cursor:pointer;" onclick="toggleStopType(${i})" title="${escapeHtml(tr('titleToggleType'))}">
+              ${typeTxt}${s.type === 'Pro' && s.customerName ? ' — ' + escapeHtml(s.customerName) : ''} ↻
             </button>
             <span>${escapeHtml(s.tracking)}</span>
           </div>
@@ -1446,7 +1450,6 @@ textarea {
   }
 
   function detectExcelOperationMode(row) {
-    // Colonne J = index 9 (A=0, B=1, ..., J=9) : si occupée (non vide), la ligne est une ramasse
     const colJVal = (Array.isArray(row) && row.length > 9 && row[9] !== undefined && row[9] !== null)
       ? String(row[9]).trim()
       : '';
@@ -1554,9 +1557,9 @@ textarea {
         }
         saveStops();
         trackEvent('excel_import', { imported_count: imported });
-        alert(`${imported} point(s) importé(s) avec succès !`);
+        alert(tr('alertExcelImported', { count: imported }));
       } catch (err) {
-        alert("Erreur lors de la lecture du fichier Excel : " + err.message);
+        alert(tr('alertExcelError', { msg: err.message }));
       }
       event.target.value = '';
     };
@@ -1626,7 +1629,6 @@ textarea {
       if (!candidates.includes(shortAddr)) candidates.push(shortAddr);
     }
 
-    // Repli sur la rue sans numéro + commune si le numéro exact n'est pas dans la base
     const anyStreet = extractStreetNameOnly(cleaned);
     if (anyStreet && cityOnly) {
       const stCity = `${anyStreet}, ${cityOnly}`;
@@ -1661,7 +1663,7 @@ textarea {
     try {
       const limit = expectStreetMidpoint ? 10 : 1;
       const url = `https://nominatim.openstreetmap.org/search?format=json&limit=${limit}&countrycodes=fr&q=${encodeURIComponent(query)}`;
-      const resp = await fetch(url, { headers: { 'Accept-Language': 'fr' } });
+      const resp = await fetch(url, { headers: { 'Accept-Language': getCurrentLang() } });
       if (!resp.ok) return null;
       const data = await resp.json();
       await new Promise(r => setTimeout(r, 850));
@@ -1692,10 +1694,9 @@ textarea {
     }
   }
 
-  // Repli déterministe autour du secteur Flévy / Sarreguemines (57) si les deux APIs externes sont indisponibles
   function fallbackSectorCoord(address) {
     const s = address.toUpperCase();
-    let base = { lat: 49.266, lon: 6.197 }; // Flévy (57365)
+    let base = { lat: 49.266, lon: 6.197 };
     if (s.includes('57915') || s.includes('57145') || s.includes('WOUSTVILLER')) base = { lat: 49.076, lon: 7.011 };
     else if (s.includes('57905') || s.includes('SARREINSMING')) base = { lat: 49.092, lon: 7.081 };
     else if (s.includes('REMELFING') || s.includes('RÉMELFING')) base = { lat: 49.095, lon: 7.046 };
@@ -1726,10 +1727,8 @@ textarea {
         return geoCache[k];
       }
 
-      // 1) Base Adresse Nationale (BAN France — très rapide et précise sur les adresses/rues FR)
       let coord = await queryBanFrance(q);
 
-      // 2) OpenStreetMap Nominatim (avec milieu de rue si pas de numéro)
       if (!coord) {
         const isStreetQuery = noNumber && idx === 0 && extractStreetNameOnly(q) !== null;
         coord = await queryNominatim(q, isStreetQuery);
@@ -1743,7 +1742,6 @@ textarea {
       }
     }
 
-    // Ne jamais bloquer toute une tournée de 50 colis à cause d'une adresse non indexée
     const fallback = fallbackSectorCoord(address);
     geoCache[primaryKey] = fallback;
     localStorage.setItem('kml_geocache_v1', JSON.stringify(geoCache)); touchActivityTimestamp();
@@ -1786,7 +1784,6 @@ textarea {
   }
 
   function parseOsrmTable(data, n, vUrbain, vRoute, vAutoroute) {
-
     const distM = Array.from({ length: n }, () => Array(n).fill(0));
     const timeS = Array.from({ length: n }, () => Array(n).fill(0));
 
@@ -1819,10 +1816,6 @@ textarea {
     const m = parseInt(parts[1], 10);
     if (Number.isNaN(h) || Number.isNaN(m)) return null;
     return h * 3600 + m * 60;
-  }
-
-  function getStopReadySec(st) {
-    return st && st.readyTime ? parseHHMMToSec(st.readyTime) : null;
   }
 
   function getStopDeadlineSec(st) {
@@ -1933,7 +1926,7 @@ textarea {
 
   async function runOptimization() {
     if (!stops.length) {
-      alert("Ajoutez au moins un point de livraison avant de calculer.");
+      alert(tr('alertAddBeforeCalc'));
       return;
     }
 
@@ -1977,7 +1970,7 @@ textarea {
       }
 
       const rawMerged = Array.from(groupedMap.values());
-      progress.textContent = `1/3 — Géocodage OpenStreetMap du dépôt...`;
+      progress.textContent = tr('progGeocodeDepot');
       const depotCoord = await geocodeAddress(depotAddr);
 
       let mergedStops = [];
@@ -1985,10 +1978,9 @@ textarea {
 
       for (let i = 0; i < rawMerged.length; i++) {
         const item = rawMerged[i];
-        progress.textContent = `1/3 — Géocodage adresse ${i + 1}/${rawMerged.length} : ${item.address}`;
+        progress.textContent = tr('progGeocodeStop', { idx: i + 1, total: rawMerged.length, addr: item.address });
         const c = await geocodeAddress(item.address);
 
-        // Fusion si les coordonnées GPS tombent à <= 35m d'un arrêt déjà géocodé (évite les boucles doublons)
         let dupIdx = -1;
         for (let k = 0; k < coords.length - 1; k++) {
           if (haversineMeters(coords[k + 1], c) <= 35) {
@@ -2018,10 +2010,10 @@ textarea {
         stopServiceSec: getStopServiceSec(g.pkgCount, serviceSec)
       }));
 
-      progress.textContent = `2/3 — Calcul des distances & temps OSM (40 / 75 / 120 km/h)...`;
+      progress.textContent = tr('progMatrices', { v1: vUrbain, v2: vRoute, v3: vAutoroute });
       const { distM, timeS } = await buildMatrices(coords, vUrbain, vRoute, vAutoroute);
 
-      progress.textContent = `3/3 — Optimisation de la tournée (12h00 > Pro > Km)...`;
+      progress.textContent = tr('progOptimize');
       const seq = optimizeSequence(mergedStops, distM, timeS, startSec, serviceSec);
 
       lastOptContext = {
@@ -2058,22 +2050,20 @@ textarea {
     } catch (err) {
       progress.style.background = '#fee2e2';
       progress.style.color = '#991b1b';
-      progress.textContent = '❌ Erreur : ' + err.message;
+      progress.textContent = tr('progError', { msg: err.message });
     }
   }
-
 
   function evaluateSequenceRoute(mergedStops, seqIndices, distM, timeS, depotAddr, startSec, serviceSec) {
     const T_09H = 9 * 3600;
     const T_12H = 12 * 3600;
     const T_14H = 14 * 3600;
-    const T_18H = 18 * 3600;
 
     const route = [];
     let currTime = startSec, prevNode = 0, totalKm = 0, bascules = 0;
 
     route.push({
-      ordre: 'DÉPART', tracking: '-', adresse: depotAddr, type: 'Agence', commit: '-',
+      ordre: tr('stepDepart'), tracking: '-', adresse: depotAddr, type: 'Agence', commit: '-',
       eta: secToTime(currTime), depart: secToTime(currTime), distKm: 0, statut: 'OK'
     });
 
@@ -2088,11 +2078,12 @@ textarea {
       let statut = 'OK';
       if (dlSec !== null && currTime > dlSec) {
         statut = st.mode === 'Ramasse'
-          ? `Hors heure limite ramasse (${st.commit || secToTime(dlSec).slice(0,5)})`
-          : (dlSec <= T_12H ? 'Bascule Lambda (12h dépassé)' : `Hors délai ${st.commit || '18:00'}`);
+          ? tr('statutLatePickup', { time: st.commit || secToTime(dlSec).slice(0, 5) })
+          : (dlSec <= T_12H ? tr('statutLambda12') : tr('statutLateCommit', { time: st.commit || '18:00' }));
         bascules++;
       } else if (st.type === 'Pro' && currTime > T_12H && currTime < T_14H) {
-        statut = 'Bascule Lambda (Pro fermé 12h-14h)'; bascules++;
+        statut = tr('statutLambdaPro');
+        bascules++;
       }
 
       const stepSec = st.stopServiceSec || getStopServiceSec(st.pkgCount, serviceSec);
@@ -2105,7 +2096,7 @@ textarea {
         adresse: st.address,
         type: st.type,
         mode: st.mode || 'Livraison',
-        commit: st.commit || (st.mode === 'Ramasse' ? 'Sans limite' : '18:00'),
+        commit: st.commit || (st.mode === 'Ramasse' ? tr('noDeadline') : '18:00'),
         pkgCount: st.pkgCount || 1,
         stopServiceSec: stepSec,
         eta: secToTime(currTime),
@@ -2121,7 +2112,7 @@ textarea {
     totalKm += distRet;
     currTime += timeS[prevNode][0];
     route.push({
-      ordre: 'RETOUR', tracking: '-', adresse: depotAddr, type: 'Agence', commit: '-',
+      ordre: tr('stepRetour'), tracking: '-', adresse: depotAddr, type: 'Agence', commit: '-',
       eta: secToTime(currTime), depart: '-', distKm: distRet, statut: 'OK'
     });
 
@@ -2237,7 +2228,6 @@ textarea {
     lastOptContext.startSec = startSec;
     lastOptContext.serviceSec = serviceSec;
 
-    // Si les vitesses ou paramètres ont changé, recalculer les matrices de temps
     const paramsKey = `${vUrbain}|${vRoute}|${vAutoroute}`;
     if (lastOptContext.paramsKey !== paramsKey && lastOptContext.coords) {
       const matrices = await buildMatrices(lastOptContext.coords, vUrbain, vRoute, vAutoroute);
@@ -2265,8 +2255,9 @@ textarea {
   }
 
   function renderResult(route, nbStops, totalKm, bascules, shouldScroll = false) {
+    const kmUnit = tr('kmUnit');
     document.getElementById('kpiStops').textContent = nbStops;
-    document.getElementById('kpiKm').textContent = totalKm.toFixed(1) + ' km';
+    document.getElementById('kpiKm').textContent = `${totalKm.toFixed(1)} ${kmUnit}`;
     document.getElementById('kpiBascules').textContent = bascules;
 
     const totalSteps = lastOptContext ? lastOptContext.seq.length : nbStops;
@@ -2275,24 +2266,24 @@ textarea {
     const controlsHtml = `
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px 10px; margin-bottom:10px;">
         <span style="font-size:0.78rem; color:var(--muted); font-weight:600;">
-          ✋ Glissez-déposez un arrêt (poignée ☰), utilisez ▲ / ▼ ou la position, puis recalculez :
+          ${escapeHtml(tr('reorderHint'))}
         </span>
         <button type="button" class="btn-outline" style="width:auto; padding:6px 10px; font-size:0.8rem;" onclick="recalculateFromCurrentOrder(false)">
-          🔄 Recalculer
+          ${escapeHtml(tr('recalcBtn'))}
         </button>
       </div>
     `;
 
     out.innerHTML = controlsHtml + route.map(r => {
-      const isDepot = r.ordre === 'DÉPART' || r.ordre === 'RETOUR';
+      const isDepot = r.ordre === tr('stepDepart') || r.ordre === tr('stepRetour') || r.type === 'Agence';
       const isOk = r.statut === 'OK';
       const stepIdx = typeof r.ordre === 'number' ? (r.ordre - 1) : -1;
       const moveButtons = !isDepot && stepIdx >= 0 ? `
         <div style="display:flex; align-items:center; gap:4px;">
-          <span class="drag-handle" title="Glisser-déposer" ontouchstart="handleTouchStart(event, ${stepIdx})" ontouchmove="handleTouchMove(event)" ontouchend="handleTouchEnd(event)" ontouchcancel="handleTouchEnd(event)">☰</span>
-          <button type="button" class="btn-outline" style="width:auto; padding:3px 7px; font-size:0.75rem;" ${stepIdx === 0 ? 'disabled' : ''} onclick="moveRouteStop(${stepIdx}, -1)" title="Monter">▲</button>
-          <button type="button" class="btn-outline" style="width:auto; padding:3px 7px; font-size:0.75rem;" ${stepIdx === totalSteps - 1 ? 'disabled' : ''} onclick="moveRouteStop(${stepIdx}, 1)" title="Descendre">▼</button>
-          <input type="number" min="1" max="${totalSteps}" value="${r.ordre}" style="width:48px; padding:3px 5px; font-size:0.78rem; text-align:center;" onchange="moveRouteStopToPos(${stepIdx}, this.value)" title="Position souhaitée" />
+          <span class="drag-handle" title="${escapeHtml(tr('titleDragHandle'))}" ontouchstart="handleTouchStart(event, ${stepIdx})" ontouchmove="handleTouchMove(event)" ontouchend="handleTouchEnd(event)" ontouchcancel="handleTouchEnd(event)">☰</span>
+          <button type="button" class="btn-outline" style="width:auto; padding:3px 7px; font-size:0.75rem;" ${stepIdx === 0 ? 'disabled' : ''} onclick="moveRouteStop(${stepIdx}, -1)" title="${escapeHtml(tr('titleMoveUp'))}">▲</button>
+          <button type="button" class="btn-outline" style="width:auto; padding:3px 7px; font-size:0.75rem;" ${stepIdx === totalSteps - 1 ? 'disabled' : ''} onclick="moveRouteStop(${stepIdx}, 1)" title="${escapeHtml(tr('titleMoveDown'))}">▼</button>
+          <input type="number" min="1" max="${totalSteps}" value="${r.ordre}" style="width:48px; padding:3px 5px; font-size:0.78rem; text-align:center;" onchange="moveRouteStopToPos(${stepIdx}, this.value)" title="${escapeHtml(tr('titleDesiredPos'))}" />
         </div>
       ` : '';
 
@@ -2302,14 +2293,19 @@ textarea {
 
       const isRamStep = !isDepot && r.mode === 'Ramasse';
       const stepBgStyle = isDepot ? 'background:#f8fafc;' : (isRamStep ? 'background:#faf5ff; border-left:4px solid #7e22ce;' : '');
+      const depLabel = r.depart !== '-' ? `${tr('stepDepart')} ${r.depart} • ` : '';
+      const pkgLabel = (!isDepot && r.pkgCount > 1)
+        ? `<span class="pill pill-18">${r.pkgCount} ${escapeHtml(tr('pkgPlural'))} • ${r.stopServiceSec}s</span>`
+        : '';
+
       return `
         <div class="route-step ${isRamStep ? 'is-ramasse' : ''}" ${dragAttrs} style="${stepBgStyle}">
-          <div class="step-num ${isDepot ? 'depot' : ''}" style="${isRamStep ? 'background:#7e22ce;' : ''}">${r.ordre}</div>
+          <div class="step-num ${isDepot ? 'depot' : ''}" style="${isRamStep ? 'background:#7e22ce;' : ''}">${escapeHtml(r.ordre)}</div>
           <div class="step-body">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
               <span class="step-eta" style="${isRamStep ? 'color:#6b21a8;' : ''}">ETA ${r.eta}</span>
               <div style="display:flex; align-items:center; gap:8px;">
-                <span class="step-dep">${r.depart !== '-' ? 'Départ ' + r.depart : ''} • ${r.distKm} km</span>
+                <span class="step-dep">${escapeHtml(depLabel)}${r.distKm} ${escapeHtml(kmUnit)}</span>
                 ${moveButtons}
               </div>
             </div>
@@ -2318,12 +2314,12 @@ textarea {
               ${(!isDepot && r.type === 'Pro' && r.customerName) ? `<span style="color:#1e40af; font-weight:800;"> • ${escapeHtml(r.customerName)}</span>` : ''}
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; font-size:0.78rem;">
-              ${!isDepot ? `<span class="pill ${isRamStep ? 'pill-ramasse' : 'pill-ok'}">${isRamStep ? '📥 Ramasse' : '📦 Livraison'}</span>` : ''}
+              ${!isDepot ? `<span class="pill ${isRamStep ? 'pill-ramasse' : 'pill-ok'}">${isRamStep ? escapeHtml(tr('badgeRamasse')) : escapeHtml(tr('badgeLivraison'))}</span>` : ''}
               ${!isDepot ? `<span class="pill ${r.commit === '12:00' ? 'pill-12' : 'pill-18'}">${escapeHtml(r.commit)}</span>` : ''}
-              ${!isDepot ? `<span class="pill ${r.type === 'Pro' ? 'pill-pro' : 'pill-part'}">${r.type}${r.type === 'Pro' && r.customerName ? ' (' + escapeHtml(r.customerName) + ')' : ''}</span>` : ''}
-              <span class="pill ${isOk ? 'pill-ok' : 'pill-warn'}">${r.statut}</span>
+              ${!isDepot ? `<span class="pill ${r.type === 'Pro' ? 'pill-pro' : 'pill-part'}">${escapeHtml(formatTypeBadgeText(r.type))}${r.type === 'Pro' && r.customerName ? ' (' + escapeHtml(r.customerName) + ')' : ''}</span>` : ''}
+              <span class="pill ${isOk ? 'pill-ok' : 'pill-warn'}">${escapeHtml(r.statut)}</span>
               ${!isDepot ? `<span style="color:var(--muted);">${escapeHtml(r.tracking)}</span>` : ''}
-              ${!isDepot && r.pkgCount > 1 ? `<span class="pill pill-18">${r.pkgCount} colis • ${r.stopServiceSec}s</span>` : ''}
+              ${pkgLabel}
             </div>
           </div>
         </div>
@@ -2340,8 +2336,32 @@ textarea {
   function exportExcel() {
     if (!lastOptimizedRoute.length) return;
     const rows = [
-      ["Ordre", "Opération", "Tracking ID", "Nom Pro / Destinataire", "Adresse", "Type", "Commit / Limite", "ETA (Arrivée)", "Départ Point (+Arrêt)", "Distance Étape (km)", "Statut Priorité"],
-      ...lastOptimizedRoute.map(r => [r.ordre, r.mode || 'Agence', r.tracking, r.type === 'Pro' ? (r.customerName || '') : '', r.adresse, r.type, r.commit, r.eta, r.depart, r.distKm, r.statut])
+      [
+        tr('xlsOrder'),
+        tr('xlsOperation'),
+        tr('xlsTracking'),
+        tr('xlsRecipient'),
+        tr('xlsAddress'),
+        tr('xlsType'),
+        tr('xlsCommit'),
+        tr('xlsEta'),
+        tr('xlsDepart'),
+        tr('xlsDist'),
+        tr('xlsStatus')
+      ],
+      ...lastOptimizedRoute.map(r => [
+        r.ordre,
+        r.type === 'Agence' ? tr('typeAgency') : (r.mode || 'Livraison'),
+        r.tracking,
+        r.type === 'Pro' ? (r.customerName || '') : '',
+        r.adresse,
+        formatTypeBadgeText(r.type),
+        r.commit,
+        r.eta,
+        r.depart,
+        r.distKm,
+        r.statut
+      ])
     ];
     const ws = XLSX.utils.aoa_to_sheet(rows);
     const wb = XLSX.utils.book_new();
@@ -2353,70 +2373,75 @@ textarea {
   function exportPdf() {
     if (!lastOptimizedRoute.length) return;
     if (!window.jspdf || !window.jspdf.jsPDF) {
-      alert("Module PDF en cours de chargement. Réessayez dans un instant.");
+      alert(tr('alertPdfLoading'));
       return;
     }
 
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
-    const prof = DRIVER_PROFILES[getDriverProfileKey()] || DRIVER_PROFILES.standard;
+    const profKey = getDriverProfileKey();
+    const prof = DRIVER_PROFILES[profKey] || DRIVER_PROFILES.standard;
+    const profName = getProfileLabel(profKey);
     const driverLabel = (localStorage.getItem('kml_driver_label') || '').trim();
     const nbStops = document.getElementById('kpiStops').textContent || String(Math.max(0, lastOptimizedRoute.length - 2));
-    const totalKm = document.getElementById('kpiKm').textContent || '0 km';
+    const totalKm = document.getElementById('kpiKm').textContent || `0 ${tr('kmUnit')}`;
     const bascules = document.getElementById('kpiBascules').textContent || '0';
-    const nowStr = new Date().toLocaleString('fr-FR');
+    const nowStr = new Date().toLocaleString(getCurrentLang());
 
-    // En-tête bleu marine
     doc.setFillColor(15, 23, 42);
     doc.rect(0, 0, 210, 24, 'F');
     doc.setTextColor(255, 255, 255);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(14);
-    doc.text('Kilo Mike Lima Route Optimizer — Feuille de route', 12, 11);
+    doc.text(tr('pdfTitle'), 12, 11);
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.5);
     doc.setTextColor(203, 213, 225);
-    const subLine = `Généré le ${nowStr}${driverLabel ? '  |  Chauffeur : ' + driverLabel : ''}  |  Profil : ${prof.label} (${prof.sec}s/pt)`;
+    const subLine = tr('pdfSub', {
+      date: nowStr,
+      driverPart: driverLabel ? '  |  ' + tr('pdfDriver') + ' : ' + driverLabel : '',
+      profile: profName,
+      sec: prof.sec
+    });
     doc.text(subLine, 12, 18);
 
-    // Résumé KPI
     doc.setFillColor(239, 246, 255);
     doc.setDrawColor(191, 219, 254);
     doc.roundedRect(12, 28, 186, 13, 2, 2, 'FD');
     doc.setTextColor(15, 23, 42);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9.5);
-    doc.text(`Arrêts : ${nbStops}`, 18, 36);
-    doc.text(`Distance totale : ${totalKm}`, 68, 36);
-    doc.text(`Bascules Lambda : ${bascules}`, 138, 36);
+    doc.text(`${tr('kpiStops')} : ${nbStops}`, 18, 36);
+    doc.text(`${tr('pdfTotalDist')} : ${totalKm}`, 68, 36);
+    doc.text(`${tr('kpiBascules')} : ${bascules}`, 138, 36);
 
-    // Tableau des étapes
     const tableHead = [[
       '#',
       'ETA',
-      'Départ',
-      'Adresse & Destinataire',
-      'Type / Commit',
-      'Km',
-      'Statut',
+      tr('stepDepart'),
+      tr('pdfColAddr'),
+      tr('pdfColTypeCommit'),
+      tr('pdfColKm'),
+      tr('pdfColStatus'),
       'Tracking'
     ]];
 
     const tableBody = lastOptimizedRoute.map(r => {
-      const isDepot = r.ordre === 'DÉPART' || r.ordre === 'RETOUR';
+      const isDepot = r.type === 'Agence';
       const addrFull = (!isDepot && r.type === 'Pro' && r.customerName)
         ? `${r.adresse}\n[${r.customerName}]`
         : r.adresse;
-      const typeCommit = isDepot ? 'Agence' : `${r.type} • ${r.commit}${r.pkgCount > 1 ? ' (' + r.pkgCount + ' colis)' : ''}`;
+      const pkgPart = r.pkgCount > 1 ? ` (${r.pkgCount} ${tr('pkgPlural')})` : '';
+      const typeCommit = isDepot ? tr('typeAgency') : `${formatTypeBadgeText(r.type)} • ${r.commit}${pkgPart}`;
       return [
         String(r.ordre),
         r.eta || '-',
         r.depart || '-',
         addrFull,
         typeCommit,
-        `${r.distKm} km`,
+        `${r.distKm} ${tr('kmUnit')}`,
         r.statut || 'OK',
         r.tracking || '-'
       ];
@@ -2458,7 +2483,7 @@ textarea {
       didParseCell: function(data) {
         if (data.section === 'body') {
           const ord = data.row.raw[0];
-          if (ord === 'DÉPART' || ord === 'RETOUR') {
+          if (ord === tr('stepDepart') || ord === tr('stepRetour')) {
             data.cell.styles.fillColor = [226, 232, 240];
             data.cell.styles.fontStyle = 'bold';
           }
@@ -2472,12 +2497,10 @@ textarea {
         const pageH = doc.internal.pageSize.getHeight();
         doc.setFontSize(6.8);
         doc.setTextColor(124, 45, 18);
-        const disclaimer =
-          "Avertissement : données fournies à titre consultatif pour aider à la décision. L'outil peut comporter des erreurs ; l'utilisateur reste seul responsable et doit respecter strictement la réglementation routière.";
-        const splitDisc = doc.splitTextToSize(disclaimer, 186);
+        const splitDisc = doc.splitTextToSize(tr('pdfDisclaimer'), 186);
         doc.text(splitDisc, 12, pageH - 13);
         doc.setTextColor(100, 116, 139);
-        doc.text(`Page ${data.pageNumber}`, 198, pageH - 5, { align: 'right' });
+        doc.text(`${tr('pdfPage')} ${data.pageNumber}`, 198, pageH - 5, { align: 'right' });
       }
     });
 
@@ -2488,9 +2511,30 @@ textarea {
     trackEvent('pdf_export', { rows_count: lastOptimizedRoute.length, filename: fileName });
   }
 
-
   const I18N = {
     fr: {
+      headerMeta: "Aide à la préparation avant départ • P1: 12h00 > P2: Pro > P3: Km{driverSuffix}",
+      summaryParams: "⚙️ Paramètres départ, vitesses VL < 3,5t & télémétrie",
+      lblLang: "Langue / Language",
+      lblDepotAddr: "Adresse Agence (Départ / Retour)",
+      lblDriverProfile: "Profil chauffeur (temps par point)",
+      profStandardShort: "Standard",
+      profConfirmeShort: "Chauffeur confirmé",
+      profNoviceShort: "Novice",
+      optProfStandard: "🚚 Standard — 90s par point",
+      optProfConfirme: "⚡ Chauffeur confirmé — 45s par point",
+      optProfNovice: "🔰 Novice — 120s par point",
+      lblStartTime: "Heure départ agence",
+      lblServiceSec: "Temps d'arrêt par point (s)",
+      lblVUrbain: "Agglo (km/h)",
+      lblVRoute: "Hors agglo",
+      lblVAutoroute: "Autoroute",
+      lblTelemetryUrl: "URL Google Apps Script (suivi ouvertures / calculs — optionnel)",
+      deviceSummary: "Profil actif : {profile} ({sec}s/pt) • Appareil : {devId} — {device} • Connexions: {pCount}/{tCount}",
+      rgpdTagIdentified: "🛡️ Suivi Sheets : Identifiant appareil activé (purge colis 1h)",
+      rgpdTagAnonymous: "🛡️ Suivi Sheets : Compteur 100% anonyme (purge colis 1h)",
+      btnRgpdPrefs: "🛡️ Préférences RGPD",
+      btnWipeLocal: "🗑️ Effacer toutes mes données locales (colis, cache GPS, suivi)",
       addStopTitle: "➕ Ajouter un point de livraison",
       importExcel: "📂 Importer Excel",
       addrLabel: "Adresse complète (N° + Rue + Code Postal + Ville)",
@@ -2502,16 +2546,128 @@ textarea {
       btnPro: "🏢 Pro",
       btnPart: "🏠 Particulier",
       commitLabel: "Commit / Heure limite",
+      commitOptionalHint: "(optionnel si sans limite)",
+      noDeadline: "Sans limite",
       trackLabel: "Tracking ID (optionnel)",
       trackPlaceholder: "Ex: XX784512001",
       addBtn: "Ajouter à la liste",
       stopsTitle: "📦 Colis enregistrés",
       dedupBtn: "🧹 Fusionner doublons",
       clearAllBtn: "Tout vider",
+      filterAllLabel: "Tous",
+      filterLivLabel: "📦 Livraisons",
+      filterRamLabel: "📥 Ramasses",
+      emptyStopsMsg: "Aucun point ajouté. Saisissez une adresse ci-dessus ou importez votre fichier Excel.",
+      noStopsForMode: "Aucun point de type {mode} dans la liste.",
+      modeLivLower: "livraison",
+      modeRamLower: "ramasse",
+      badgeLivraison: "📦 Livraison",
+      badgeRamasse: "📥 Ramasse",
+      badgePro: "🏢 Pro",
+      badgePart: "🏠 Particulier",
+      typeAgency: "Agence",
+      titleToggleMode: "Cliquer pour basculer Livraison / Ramasse",
+      titleToggleCommit: "Cliquer pour changer l'heure limite",
+      titleToggleType: "Cliquer pour basculer Pro / Particulier",
+      feedbackTitle: "💬 Remarques & suggestions d'amélioration",
+      feedbackDesc: "Évaluez l'outil avant/après préparation de tournée ou notez une idée pour l'améliorer :",
+      feedbackPlaceholder: "Ex: Super rapide sur le tri du matin, il faudrait...",
+      btnSubmitFeedback: "Envoyer la remarque",
+      feedbackEmpty: "Écrivez une remarque avant d'envoyer.",
+      feedbackSaved: "Remarque enregistrée !",
+      lastFeedbackPrefix: "Dernière remarque enregistrée :",
+      progGeocodeDepot: "1/3 — Géocodage OpenStreetMap du dépôt...",
+      progGeocodeStop: "1/3 — Géocodage adresse {idx}/{total} : {addr}",
+      progMatrices: "2/3 — Calcul des distances & temps OSM ({v1} / {v2} / {v3} km/h)...",
+      progOptimize: "3/3 — Optimisation de la tournée (12h00 > Pro > Km)...",
+      progError: "❌ Erreur : {msg}",
+      resultCardTitle: "🧭 Feuille de route optimisée",
+      btnExportPdf: "📄 Export PDF",
+      btnExportExcel: "📥 Export Excel",
+      kpiStops: "Arrêts",
+      kpiKm: "Distance tot.",
+      kpiBascules: "Bascules Lambda",
+      kmUnit: "km",
+      pkgPlural: "colis",
+      stepDepart: "DÉPART",
+      stepRetour: "RETOUR",
+      reorderHint: "✋ Glissez-déposez un arrêt (poignée ☰), utilisez ▲ / ▼ ou la position, puis recalculez :",
+      recalcBtn: "🔄 Recalculer",
+      titleDragHandle: "Glisser-déposer",
+      titleMoveUp: "Monter",
+      titleMoveDown: "Descendre",
+      titleDesiredPos: "Position souhaitée",
+      statutLatePickup: "Hors heure limite ramasse ({time})",
+      statutLambda12: "Bascule Lambda (12h dépassé)",
+      statutLateCommit: "Hors délai {time}",
+      statutLambdaPro: "Bascule Lambda (Pro fermé 12h-14h)",
+      disclaimerTitle: "⚠️ Avertissement :",
+      disclaimerImportantTitle: "⚠️ Avertissement important :",
+      disclaimerBody: "Les données, horaires (ETA), distances et ordres de passage affichés sont fournis à titre purement consultatif et ont pour but d'aider à la décision. Cet outil peut comporter des erreurs ou approximations : l'entière responsabilité incombe à l'utilisateur, qui doit faire preuve de bon sens et suivre strictement la réglementation routière en vigueur ainsi que les consignes de sécurité obligatoires.",
       calcBtn: "🚀 Calculer l'itinéraire optimal",
-      bottomRgpd: "Données traitées localement et purgées automatiquement après 1 heure — Aucune donnée client transmise."
+      bottomRgpd: "Données traitées localement et purgées automatiquement après 1 heure — Aucune donnée client transmise.",
+      anonymousLabel: "Anonyme",
+      unidentifiedLabel: "Non identifié",
+      deviceMobile: "Mobile",
+      deviceDesktop: "Desktop",
+      otherPlatform: "Autre",
+      confirmWipeAll: "Effacer immédiatement toutes les données stockées sur cet appareil (colis, cache GPS, préférences et suivi) ?",
+      alertWipedAll: "Toutes les données locales ont été effacées.",
+      alertNoStopsToMerge: "Aucun colis à vérifier.",
+      alertMergedCount: "{count} doublon(s) d'adresse fusionné(s) ({remaining} point(s) conservé(s)).",
+      alertNoDuplicates: "Aucun doublon d'adresse détecté.",
+      alertEnterAddress: "Veuillez renseigner une adresse complète.",
+      alertMaxStops: "Limite maximale de 120 points atteinte.",
+      confirmClearStops: "Supprimer tous les points enregistrés ?",
+      alertExcelImported: "{count} point(s) importé(s) avec succès !",
+      alertExcelError: "Erreur lors de la lecture du fichier Excel : {msg}",
+      alertAddBeforeCalc: "Ajoutez au moins un point de livraison avant de calculer.",
+      alertPdfLoading: "Module PDF en cours de chargement. Réessayez dans un instant.",
+      xlsOrder: "Ordre",
+      xlsOperation: "Opération",
+      xlsTracking: "Tracking ID",
+      xlsRecipient: "Nom Pro / Destinataire",
+      xlsAddress: "Adresse",
+      xlsType: "Type",
+      xlsCommit: "Commit / Limite",
+      xlsEta: "ETA (Arrivée)",
+      xlsDepart: "Départ Point (+Arrêt)",
+      xlsDist: "Distance Étape (km)",
+      xlsStatus: "Statut Priorité",
+      pdfTitle: "Kilo Mike Lima Route Optimizer — Feuille de route",
+      pdfSub: "Généré le {date}{driverPart}  |  Profil : {profile} ({sec}s/pt)",
+      pdfDriver: "Chauffeur",
+      pdfTotalDist: "Distance totale",
+      pdfColAddr: "Adresse & Destinataire",
+      pdfColTypeCommit: "Type / Commit",
+      pdfColKm: "Km",
+      pdfColStatus: "Statut",
+      pdfDisclaimer: "Avertissement : données fournies à titre consultatif pour aider à la décision. L'outil peut comporter des erreurs ; l'utilisateur reste seul responsable et doit respecter strictement la réglementation routière.",
+      pdfPage: "Page"
     },
     en: {
+      headerMeta: "Pre-departure planning aid • P1: 12:00 > P2: Business > P3: Distance{driverSuffix}",
+      summaryParams: "⚙️ Departure settings, light vehicle speeds (<3.5t) & telemetry",
+      lblLang: "Langue / Language",
+      lblDepotAddr: "Depot Address (Start / Return)",
+      lblDriverProfile: "Driver profile (time per stop)",
+      profStandardShort: "Standard",
+      profConfirmeShort: "Experienced driver",
+      profNoviceShort: "Novice",
+      optProfStandard: "🚚 Standard — 90s per stop",
+      optProfConfirme: "⚡ Experienced driver — 45s per stop",
+      optProfNovice: "🔰 Novice — 120s per stop",
+      lblStartTime: "Depot departure time",
+      lblServiceSec: "Stop time per point (s)",
+      lblVUrbain: "Urban (km/h)",
+      lblVRoute: "Rural road",
+      lblVAutoroute: "Highway",
+      lblTelemetryUrl: "Google Apps Script URL (opens / runs tracking — optional)",
+      deviceSummary: "Active profile: {profile} ({sec}s/stop) • Device: {devId} — {device} • Sessions: {pCount}/{tCount}",
+      rgpdTagIdentified: "🛡️ Sheets tracking: Device ID enabled (1h parcel purge)",
+      rgpdTagAnonymous: "🛡️ Sheets tracking: 100% anonymous counter (1h parcel purge)",
+      btnRgpdPrefs: "🛡️ GDPR Preferences",
+      btnWipeLocal: "🗑️ Wipe all my local data (parcels, GPS cache, tracking)",
       addStopTitle: "➕ Add delivery / pickup stop",
       importExcel: "📂 Import Excel",
       addrLabel: "Full address (Street #, Street, Postal code, City)",
@@ -2523,16 +2679,128 @@ textarea {
       btnPro: "🏢 Business",
       btnPart: "🏠 Residential",
       commitLabel: "Commit / Cutoff time",
+      commitOptionalHint: "(optional if no cutoff)",
+      noDeadline: "No cutoff",
       trackLabel: "Tracking ID (optional)",
       trackPlaceholder: "Ex: XX784512001",
       addBtn: "Add to list",
       stopsTitle: "📦 Registered parcels",
       dedupBtn: "🧹 Merge duplicates",
       clearAllBtn: "Clear all",
+      filterAllLabel: "All",
+      filterLivLabel: "📦 Deliveries",
+      filterRamLabel: "📥 Pickups",
+      emptyStopsMsg: "No stops added yet. Enter an address above or import your Excel file.",
+      noStopsForMode: "No {mode} stops in the list.",
+      modeLivLower: "delivery",
+      modeRamLower: "pickup",
+      badgeLivraison: "📦 Delivery",
+      badgeRamasse: "📥 Pickup",
+      badgePro: "🏢 Business",
+      badgePart: "🏠 Residential",
+      typeAgency: "Depot",
+      titleToggleMode: "Click to toggle Delivery / Pickup",
+      titleToggleCommit: "Click to change cutoff time",
+      titleToggleType: "Click to toggle Business / Residential",
+      feedbackTitle: "💬 Remarks & improvement suggestions",
+      feedbackDesc: "Rate the tool before/after route prep or note an idea to improve it:",
+      feedbackPlaceholder: "Ex: Super fast for morning sorting, it would help to...",
+      btnSubmitFeedback: "Send remark",
+      feedbackEmpty: "Please write a remark before sending.",
+      feedbackSaved: "Remark saved!",
+      lastFeedbackPrefix: "Last saved remark:",
+      progGeocodeDepot: "1/3 — Geocoding depot via OpenStreetMap...",
+      progGeocodeStop: "1/3 — Geocoding address {idx}/{total}: {addr}",
+      progMatrices: "2/3 — Calculating OSM distances & times ({v1} / {v2} / {v3} km/h)...",
+      progOptimize: "3/3 — Optimizing route (12:00 > Business > Distance)...",
+      progError: "❌ Error: {msg}",
+      resultCardTitle: "🧭 Optimized route sheet",
+      btnExportPdf: "📄 Export PDF",
+      btnExportExcel: "📥 Export Excel",
+      kpiStops: "Stops",
+      kpiKm: "Total dist.",
+      kpiBascules: "Lambda shifts",
+      kmUnit: "km",
+      pkgPlural: "parcels",
+      stepDepart: "START",
+      stepRetour: "RETURN",
+      reorderHint: "✋ Drag & drop a stop (handle ☰), use ▲ / ▼ or position, then recalculate:",
+      recalcBtn: "🔄 Recalculate",
+      titleDragHandle: "Drag & drop",
+      titleMoveUp: "Move up",
+      titleMoveDown: "Move down",
+      titleDesiredPos: "Desired position",
+      statutLatePickup: "Past pickup cutoff ({time})",
+      statutLambda12: "Lambda shift (12:00 missed)",
+      statutLateCommit: "Past {time} cutoff",
+      statutLambdaPro: "Lambda shift (Business closed 12:00-14:00)",
+      disclaimerTitle: "⚠️ Disclaimer:",
+      disclaimerImportantTitle: "⚠️ Important disclaimer:",
+      disclaimerBody: "Displayed data, ETAs, distances, and stop sequences are provided strictly for advisory decision-support purposes. This tool may contain errors or approximations: full responsibility rests with the user, who must exercise good judgment and strictly follow applicable road traffic laws and mandatory safety instructions.",
       calcBtn: "🚀 Calculate optimal route",
-      bottomRgpd: "Data processed locally and purged automatically after 1 hour — No customer data transmitted."
+      bottomRgpd: "Data processed locally and purged automatically after 1 hour — No customer data transmitted.",
+      anonymousLabel: "Anonymous",
+      unidentifiedLabel: "Unidentified",
+      deviceMobile: "Mobile",
+      deviceDesktop: "Desktop",
+      otherPlatform: "Other",
+      confirmWipeAll: "Immediately erase all data stored on this device (parcels, GPS cache, preferences, and tracking)?",
+      alertWipedAll: "All local data has been erased.",
+      alertNoStopsToMerge: "No parcels to check.",
+      alertMergedCount: "{count} duplicate address(es) merged ({remaining} stop(s) kept).",
+      alertNoDuplicates: "No duplicate addresses detected.",
+      alertEnterAddress: "Please enter a full address.",
+      alertMaxStops: "Maximum limit of 120 stops reached.",
+      confirmClearStops: "Delete all saved stops?",
+      alertExcelImported: "{count} stop(s) imported successfully!",
+      alertExcelError: "Error reading Excel file: {msg}",
+      alertAddBeforeCalc: "Add at least one stop before calculating.",
+      alertPdfLoading: "PDF module is loading. Please try again in a moment.",
+      xlsOrder: "Order",
+      xlsOperation: "Operation",
+      xlsTracking: "Tracking ID",
+      xlsRecipient: "Business / Recipient Name",
+      xlsAddress: "Address",
+      xlsType: "Type",
+      xlsCommit: "Commit / Cutoff",
+      xlsEta: "ETA (Arrival)",
+      xlsDepart: "Departure (+Stop)",
+      xlsDist: "Leg Distance (km)",
+      xlsStatus: "Priority Status",
+      pdfTitle: "Kilo Mike Lima Route Optimizer — Route Sheet",
+      pdfSub: "Generated {date}{driverPart}  |  Profile: {profile} ({sec}s/stop)",
+      pdfDriver: "Driver",
+      pdfTotalDist: "Total distance",
+      pdfColAddr: "Address & Recipient",
+      pdfColTypeCommit: "Type / Cutoff",
+      pdfColKm: "Km",
+      pdfColStatus: "Status",
+      pdfDisclaimer: "Disclaimer: data provided for advisory decision support only. The tool may contain errors; the user remains solely responsible and must strictly obey road regulations.",
+      pdfPage: "Page"
     },
     de: {
+      headerMeta: "Vorbereitungshilfe vor Abfahrt • P1: 12:00 > P2: Geschäftlich > P3: Km{driverSuffix}",
+      summaryParams: "⚙️ Abfahrtsparameter, Geschwindigkeiten <3,5t & Telemetrie",
+      lblLang: "Langue / Language",
+      lblDepotAddr: "Depotadresse (Start / Rückkehr)",
+      lblDriverProfile: "Fahrerprofil (Zeit pro Stopp)",
+      profStandardShort: "Standard",
+      profConfirmeShort: "Erfahrener Fahrer",
+      profNoviceShort: "Neuling",
+      optProfStandard: "🚚 Standard — 90s pro Stopp",
+      optProfConfirme: "⚡ Erfahrener Fahrer — 45s pro Stopp",
+      optProfNovice: "🔰 Neuling — 120s pro Stopp",
+      lblStartTime: "Abfahrtszeit Depot",
+      lblServiceSec: "Stoppzeit pro Punkt (s)",
+      lblVUrbain: "Innerorts (km/h)",
+      lblVRoute: "Außerorts",
+      lblVAutoroute: "Autobahn",
+      lblTelemetryUrl: "Google Apps Script URL (Aufrufe / Berechnungen — optional)",
+      deviceSummary: "Aktives Profil: {profile} ({sec}s/Pkt.) • Gerät: {devId} — {device} • Sitzungen: {pCount}/{tCount}",
+      rgpdTagIdentified: "🛡️ Sheets-Tracking: Geräte-ID aktiv (Paketlöschung nach 1h)",
+      rgpdTagAnonymous: "🛡️ Sheets-Tracking: 100 % anonymer Zähler (Paketlöschung nach 1h)",
+      btnRgpdPrefs: "🛡️ DSGVO-Einstellungen",
+      btnWipeLocal: "🗑️ Alle lokalen Daten löschen (Sendungen, GPS-Cache, Tracking)",
       addStopTitle: "➕ Zustell- / Abholpunkt hinzufügen",
       importExcel: "📂 Excel importieren",
       addrLabel: "Vollständige Adresse (Hausnr., Straße, PLZ, Ort)",
@@ -2544,16 +2812,128 @@ textarea {
       btnPro: "🏢 Geschäftlich",
       btnPart: "🏠 Privat",
       commitLabel: "Zeitfenster / Limit",
+      commitOptionalHint: "(optional ohne Limit)",
+      noDeadline: "Ohne Limit",
       trackLabel: "Tracking-ID (optional)",
       trackPlaceholder: "Bsp.: XX784512001",
       addBtn: "Zur Liste hinzufügen",
       stopsTitle: "📦 Erfasste Sendungen",
       dedupBtn: "🧹 Duplikate zusammenführen",
       clearAllBtn: "Alles leeren",
+      filterAllLabel: "Alle",
+      filterLivLabel: "📦 Zustellungen",
+      filterRamLabel: "📥 Abholungen",
+      emptyStopsMsg: "Noch keine Punkte hinzugefügt. Geben Sie oben eine Adresse ein oder importieren Sie Ihre Excel-Datei.",
+      noStopsForMode: "Keine {mode}-Punkte in der Liste.",
+      modeLivLower: "Zustell",
+      modeRamLower: "Abhol",
+      badgeLivraison: "📦 Zustellung",
+      badgeRamasse: "📥 Abholung",
+      badgePro: "🏢 Geschäftlich",
+      badgePart: "🏠 Privat",
+      typeAgency: "Depot",
+      titleToggleMode: "Klicken zum Wechseln Zustellung / Abholung",
+      titleToggleCommit: "Klicken zum Ändern des Zeitlimits",
+      titleToggleType: "Klicken zum Wechseln Geschäftlich / Privat",
+      feedbackTitle: "💬 Hinweise & Verbesserungsvorschläge",
+      feedbackDesc: "Bewerten Sie das Tool vor/nach der Tourenplanung oder notieren Sie eine Verbesserungsidee:",
+      feedbackPlaceholder: "Bsp.: Sehr schnell bei der Morgensortierung, hilfreich wäre...",
+      btnSubmitFeedback: "Hinweis senden",
+      feedbackEmpty: "Bitte schreiben Sie vor dem Senden einen Hinweis.",
+      feedbackSaved: "Hinweis gespeichert!",
+      lastFeedbackPrefix: "Letzter gespeicherter Hinweis:",
+      progGeocodeDepot: "1/3 — Geokodierung des Depots über OpenStreetMap...",
+      progGeocodeStop: "1/3 — Geokodierung Adresse {idx}/{total}: {addr}",
+      progMatrices: "2/3 — Berechnung von OSM-Distanzen & -Zeiten ({v1} / {v2} / {v3} km/h)...",
+      progOptimize: "3/3 — Tourenoptimierung (12:00 > Geschäftlich > Km)...",
+      progError: "❌ Fehler: {msg}",
+      resultCardTitle: "🧭 Optimierter Tourenplan",
+      btnExportPdf: "📄 PDF exportieren",
+      btnExportExcel: "📥 Excel exportieren",
+      kpiStops: "Stopps",
+      kpiKm: "Gesamt-km",
+      kpiBascules: "Lambda-Verschiebungen",
+      kmUnit: "km",
+      pkgPlural: "Pakete",
+      stepDepart: "START",
+      stepRetour: "RÜCKKEHR",
+      reorderHint: "✋ Stopp ziehen & ablegen (Griff ☰), ▲ / ▼ oder Position nutzen, dann neu berechnen:",
+      recalcBtn: "🔄 Neu berechnen",
+      titleDragHandle: "Ziehen & ablegen",
+      titleMoveUp: "Nach oben",
+      titleMoveDown: "Nach unten",
+      titleDesiredPos: "Gewünschte Position",
+      statutLatePickup: "Abhollimit überschritten ({time})",
+      statutLambda12: "Lambda-Verschiebung (12:00 überschritten)",
+      statutLateCommit: "Limit {time} überschritten",
+      statutLambdaPro: "Lambda-Verschiebung (Geschäft geschlossen 12:00-14:00)",
+      disclaimerTitle: "⚠️ Hinweis:",
+      disclaimerImportantTitle: "⚠️ Wichtiger Hinweis:",
+      disclaimerBody: "Angezeigte Daten, Ankunftszeiten (ETA), Entfernungen und Reihenfolgen dienen ausschließlich als unverbindliche Entscheidungshilfe. Dieses Tool kann Fehler oder Ungenauigkeiten enthalten: Die volle Verantwortung liegt beim Nutzer, der umsichtig handeln und die geltenden Straßenverkehrsvorschriften sowie Sicherheitsvorgaben strikt einhalten muss.",
       calcBtn: "🚀 Optimale Route berechnen",
-      bottomRgpd: "Lokale Verarbeitung und automatische Löschung nach 1 Stunde — Keine Kundendaten übertragen."
+      bottomRgpd: "Lokale Verarbeitung und automatische Löschung nach 1 Stunde — Keine Kundendaten übertragen.",
+      anonymousLabel: "Anonym",
+      unidentifiedLabel: "Nicht identifiziert",
+      deviceMobile: "Mobil",
+      deviceDesktop: "Desktop",
+      otherPlatform: "Sonstige",
+      confirmWipeAll: "Alle auf diesem Gerät gespeicherten Daten (Sendungen, GPS-Cache, Einstellungen, Tracking) sofort löschen?",
+      alertWipedAll: "Alle lokalen Daten wurden gelöscht.",
+      alertNoStopsToMerge: "Keine Sendungen zum Prüfen vorhanden.",
+      alertMergedCount: "{count} doppelte Adresse(n) zusammengeführt ({remaining} Punkt(e) behalten).",
+      alertNoDuplicates: "Keine doppelten Adressen erkannt.",
+      alertEnterAddress: "Bitte geben Sie eine vollständige Adresse ein.",
+      alertMaxStops: "Maximales Limit von 120 Punkten erreicht.",
+      confirmClearStops: "Alle gespeicherten Punkte löschen?",
+      alertExcelImported: "{count} Punkt(e) erfolgreich importiert!",
+      alertExcelError: "Fehler beim Lesen der Excel-Datei: {msg}",
+      alertAddBeforeCalc: "Fügen Sie vor der Berechnung mindestens einen Punkt hinzu.",
+      alertPdfLoading: "PDF-Modul wird geladen. Bitte versuchen Sie es gleich erneut.",
+      xlsOrder: "Reihenfolge",
+      xlsOperation: "Vorgang",
+      xlsTracking: "Tracking-ID",
+      xlsRecipient: "Firma / Empfänger",
+      xlsAddress: "Adresse",
+      xlsType: "Typ",
+      xlsCommit: "Zeitlimit",
+      xlsEta: "ETA (Ankunft)",
+      xlsDepart: "Abfahrt (+Stopp)",
+      xlsDist: "Strecke (km)",
+      xlsStatus: "Prioritätsstatus",
+      pdfTitle: "Kilo Mike Lima Route Optimizer — Tourenplan",
+      pdfSub: "Erstellt am {date}{driverPart}  |  Profil: {profile} ({sec}s/Pkt.)",
+      pdfDriver: "Fahrer",
+      pdfTotalDist: "Gesamtdistanz",
+      pdfColAddr: "Adresse & Empfänger",
+      pdfColTypeCommit: "Typ / Limit",
+      pdfColKm: "Km",
+      pdfColStatus: "Status",
+      pdfDisclaimer: "Hinweis: Daten dienen nur als unverbindliche Entscheidungshilfe. Das Tool kann Fehler enthalten; der Nutzer trägt die alleinige Verantwortung und muss Verkehrsregeln strikt beachten.",
+      pdfPage: "Seite"
     },
     es: {
+      headerMeta: "Ayuda de preparación antes de salir • P1: 12:00 > P2: Empresa > P3: Km{driverSuffix}",
+      summaryParams: "⚙️ Parámetros de salida, velocidades VL < 3,5t y telemetría",
+      lblLang: "Langue / Language",
+      lblDepotAddr: "Dirección del centro (Salida / Regreso)",
+      lblDriverProfile: "Perfil de conductor (tiempo por parada)",
+      profStandardShort: "Estándar",
+      profConfirmeShort: "Conductor experimentado",
+      profNoviceShort: "Principiante",
+      optProfStandard: "🚚 Estándar — 90s por parada",
+      optProfConfirme: "⚡ Conductor experimentado — 45s por parada",
+      optProfNovice: "🔰 Principiante — 120s por parada",
+      lblStartTime: "Hora de salida del centro",
+      lblServiceSec: "Tiempo de parada por punto (s)",
+      lblVUrbain: "Urbano (km/h)",
+      lblVRoute: "Carretera",
+      lblVAutoroute: "Autopista",
+      lblTelemetryUrl: "URL Google Apps Script (aperturas / cálculos — opcional)",
+      deviceSummary: "Perfil activo: {profile} ({sec}s/pto.) • Dispositivo: {devId} — {device} • Sesiones: {pCount}/{tCount}",
+      rgpdTagIdentified: "🛡️ Seguimiento Sheets: ID de dispositivo activado (purga 1h)",
+      rgpdTagAnonymous: "🛡️ Seguimiento Sheets: Contador 100 % anónimo (purga 1h)",
+      btnRgpdPrefs: "🛡️ Preferencias RGPD",
+      btnWipeLocal: "🗑️ Borrar todos mis datos locales (envíos, caché GPS, seguimiento)",
       addStopTitle: "➕ Añadir punto de entrega / recogida",
       importExcel: "📂 Importar Excel",
       addrLabel: "Dirección completa (N.º, Calle, CP, Ciudad)",
@@ -2565,16 +2945,128 @@ textarea {
       btnPro: "🏢 Empresa",
       btnPart: "🏠 Particular",
       commitLabel: "Compromiso / Hora límite",
+      commitOptionalHint: "(opcional si no hay límite)",
+      noDeadline: "Sin límite",
       trackLabel: "ID de seguimiento (opcional)",
       trackPlaceholder: "Ej.: XX784512001",
       addBtn: "Añadir a la lista",
       stopsTitle: "📦 Envíos registrados",
       dedupBtn: "🧹 Fusionar duplicados",
       clearAllBtn: "Vaciar todo",
+      filterAllLabel: "Todos",
+      filterLivLabel: "📦 Entregas",
+      filterRamLabel: "📥 Recogidas",
+      emptyStopsMsg: "No hay puntos añadidos. Escriba una dirección arriba o importe su archivo Excel.",
+      noStopsForMode: "No hay puntos de tipo {mode} en la lista.",
+      modeLivLower: "entrega",
+      modeRamLower: "recogida",
+      badgeLivraison: "📦 Entrega",
+      badgeRamasse: "📥 Recogida",
+      badgePro: "🏢 Empresa",
+      badgePart: "🏠 Particular",
+      typeAgency: "Centro",
+      titleToggleMode: "Clic para alternar Entrega / Recogida",
+      titleToggleCommit: "Clic para cambiar la hora límite",
+      titleToggleType: "Clic para alternar Empresa / Particular",
+      feedbackTitle: "💬 Observaciones y sugerencias de mejora",
+      feedbackDesc: "Valore la herramienta antes/después de preparar la ruta o anote una idea para mejorarla:",
+      feedbackPlaceholder: "Ej.: Muy rápido en la clasificación de la mañana, convendría...",
+      btnSubmitFeedback: "Enviar observación",
+      feedbackEmpty: "Escriba una observación antes de enviar.",
+      feedbackSaved: "¡Observación guardada!",
+      lastFeedbackPrefix: "Última observación guardada:",
+      progGeocodeDepot: "1/3 — Geocodificando centro con OpenStreetMap...",
+      progGeocodeStop: "1/3 — Geocodificando dirección {idx}/{total}: {addr}",
+      progMatrices: "2/3 — Calculando distancias y tiempos OSM ({v1} / {v2} / {v3} km/h)...",
+      progOptimize: "3/3 — Optimizando ruta (12:00 > Empresa > Km)...",
+      progError: "❌ Error: {msg}",
+      resultCardTitle: "🧭 Hoja de ruta optimizada",
+      btnExportPdf: "📄 Exportar PDF",
+      btnExportExcel: "📥 Exportar Excel",
+      kpiStops: "Paradas",
+      kpiKm: "Dist. total",
+      kpiBascules: "Desvíos Lambda",
+      kmUnit: "km",
+      pkgPlural: "bultos",
+      stepDepart: "SALIDA",
+      stepRetour: "REGRESO",
+      reorderHint: "✋ Arrastre y suelte una parada (asa ☰), use ▲ / ▼ o la posición, y recalcule:",
+      recalcBtn: "🔄 Recalcular",
+      titleDragHandle: "Arrastrar y soltar",
+      titleMoveUp: "Subir",
+      titleMoveDown: "Bajar",
+      titleDesiredPos: "Posición deseada",
+      statutLatePickup: "Fuera de límite de recogida ({time})",
+      statutLambda12: "Desvío Lambda (12:00 superado)",
+      statutLateCommit: "Fuera de límite {time}",
+      statutLambdaPro: "Desvío Lambda (Empresa cerrada 12:00-14:00)",
+      disclaimerTitle: "⚠️ Aviso:",
+      disclaimerImportantTitle: "⚠️ Aviso importante:",
+      disclaimerBody: "Los datos, horas estimadas (ETA), distancias y órdenes de paso mostrados se ofrecen únicamente a título orientativo para apoyar la decisión. Esta herramienta puede contener errores o aproximaciones: la responsabilidad recae íntegramente en el usuario, quien debe actuar con sentido común y respetar estrictamente la normativa vial vigente y las instrucciones de seguridad obligatorias.",
       calcBtn: "🚀 Calcular ruta óptima",
-      bottomRgpd: "Datos procesados localmente y eliminados automáticamente tras 1 hora — Sin datos de clientes transmitidos."
+      bottomRgpd: "Datos procesados localmente y eliminados automáticamente tras 1 hora — Sin datos de clientes transmitidos.",
+      anonymousLabel: "Anónimo",
+      unidentifiedLabel: "No identificado",
+      deviceMobile: "Móvil",
+      deviceDesktop: "Escritorio",
+      otherPlatform: "Otro",
+      confirmWipeAll: "¿Borrar inmediatamente todos los datos almacenados en este dispositivo (envíos, caché GPS, preferencias y seguimiento)?",
+      alertWipedAll: "Todos los datos locales han sido borrados.",
+      alertNoStopsToMerge: "No hay envíos para comprobar.",
+      alertMergedCount: "{count} dirección(es) duplicada(s) fusionada(s) ({remaining} punto(s) conservado(s)).",
+      alertNoDuplicates: "No se detectaron direcciones duplicadas.",
+      alertEnterAddress: "Introduzca una dirección completa.",
+      alertMaxStops: "Límite máximo de 120 puntos alcanzado.",
+      confirmClearStops: "¿Eliminar todos los puntos guardados?",
+      alertExcelImported: "¡{count} punto(s) importado(s) correctamente!",
+      alertExcelError: "Error al leer el archivo Excel: {msg}",
+      alertAddBeforeCalc: "Añada al menos un punto antes de calcular.",
+      alertPdfLoading: "Cargando módulo PDF. Inténtelo de nuevo en un momento.",
+      xlsOrder: "Orden",
+      xlsOperation: "Operación",
+      xlsTracking: "ID seguimiento",
+      xlsRecipient: "Empresa / Destinatario",
+      xlsAddress: "Dirección",
+      xlsType: "Tipo",
+      xlsCommit: "Compromiso / Límite",
+      xlsEta: "ETA (Llegada)",
+      xlsDepart: "Salida (+Parada)",
+      xlsDist: "Distancia tramo (km)",
+      xlsStatus: "Estado prioridad",
+      pdfTitle: "Kilo Mike Lima Route Optimizer — Hoja de ruta",
+      pdfSub: "Generado el {date}{driverPart}  |  Perfil: {profile} ({sec}s/pto.)",
+      pdfDriver: "Conductor",
+      pdfTotalDist: "Distancia total",
+      pdfColAddr: "Dirección y destinatario",
+      pdfColTypeCommit: "Tipo / Límite",
+      pdfColKm: "Km",
+      pdfColStatus: "Estado",
+      pdfDisclaimer: "Aviso: datos orientativos de apoyo a la decisión. La herramienta puede contener errores; el usuario es el único responsable y debe cumplir estrictamente la normativa vial.",
+      pdfPage: "Página"
     },
     nl: {
+      headerMeta: "Voorbereidingshulp voor vertrek • P1: 12:00 > P2: Zakelijk > P3: Km{driverSuffix}",
+      summaryParams: "⚙️ Vertrekinstellingen, snelheden <3,5t & telemetrie",
+      lblLang: "Langue / Language",
+      lblDepotAddr: "Depotadres (Vertrek / Terugkeer)",
+      lblDriverProfile: "Chauffeursprofiel (tijd per stop)",
+      profStandardShort: "Standaard",
+      profConfirmeShort: "Ervaren chauffeur",
+      profNoviceShort: "Beginner",
+      optProfStandard: "🚚 Standaard — 90s per stop",
+      optProfConfirme: "⚡ Ervaren chauffeur — 45s per stop",
+      optProfNovice: "🔰 Beginner — 120s per stop",
+      lblStartTime: "Vertrektijd depot",
+      lblServiceSec: "Stoptijd per punt (s)",
+      lblVUrbain: "Bebouwde kom (km/h)",
+      lblVRoute: "Buiten kom",
+      lblVAutoroute: "Snelweg",
+      lblTelemetryUrl: "Google Apps Script URL (openingen / berekeningen — optioneel)",
+      deviceSummary: "Actief profiel: {profile} ({sec}s/pt.) • Apparaat: {devId} — {device} • Sessies: {pCount}/{tCount}",
+      rgpdTagIdentified: "🛡️ Sheets-tracking: Apparaat-ID ingeschakeld (wissen na 1u)",
+      rgpdTagAnonymous: "🛡️ Sheets-tracking: 100% anonieme teller (wissen na 1u)",
+      btnRgpdPrefs: "🛡️ AVG/GDPR-voorkeuren",
+      btnWipeLocal: "🗑️ Alle lokale gegevens wissen (zendingen, GPS-cache, tracking)",
       addStopTitle: "➕ Lever- / ophaalpunt toevoegen",
       importExcel: "📂 Excel importeren",
       addrLabel: "Volledig adres (Nr., Straat, Postcode, Plaats)",
@@ -2586,16 +3078,128 @@ textarea {
       btnPro: "🏢 Zakelijk",
       btnPart: "🏠 Particulier",
       commitLabel: "Deadline / Uiterste tijd",
+      commitOptionalHint: "(optioneel zonder tijdslimiet)",
+      noDeadline: "Geen tijdslimiet",
       trackLabel: "Tracking-ID (optioneel)",
       trackPlaceholder: "Bijv.: XX784512001",
       addBtn: "Toevoegen aan lijst",
       stopsTitle: "📦 Geregistreerde zendingen",
       dedupBtn: "🧹 Dubbelen samenvoegen",
       clearAllBtn: "Alles wissen",
+      filterAllLabel: "Alle",
+      filterLivLabel: "📦 Leveringen",
+      filterRamLabel: "📥 Ophalingen",
+      emptyStopsMsg: "Nog geen punten toegevoegd. Vul hierboven een adres in of importeer uw Excel-bestand.",
+      noStopsForMode: "Geen {mode}-punten in de lijst.",
+      modeLivLower: "leverings",
+      modeRamLower: "ophaal",
+      badgeLivraison: "📦 Levering",
+      badgeRamasse: "📥 Ophaling",
+      badgePro: "🏢 Zakelijk",
+      badgePart: "🏠 Particulier",
+      typeAgency: "Depot",
+      titleToggleMode: "Klik om Levering / Ophaling te wisselen",
+      titleToggleCommit: "Klik om tijdslimiet te wijzigen",
+      titleToggleType: "Klik om Zakelijk / Particulier te wisselen",
+      feedbackTitle: "💬 Opmerkingen & verbetersuggesties",
+      feedbackDesc: "Beoordeel de tool voor/na ritvoorbereiding of noteer een verbeteridee:",
+      feedbackPlaceholder: "Bijv.: Erg snel bij de ochtendsortering, het zou fijn zijn als...",
+      btnSubmitFeedback: "Opmerking verzenden",
+      feedbackEmpty: "Schrijf eerst een opmerking vóór het verzenden.",
+      feedbackSaved: "Opmerking opgeslagen!",
+      lastFeedbackPrefix: "Laatst opgeslagen opmerking:",
+      progGeocodeDepot: "1/3 — Depot geocoderen via OpenStreetMap...",
+      progGeocodeStop: "1/3 — Adres geocoderen {idx}/{total}: {addr}",
+      progMatrices: "2/3 — OSM-afstanden en -tijden berekenen ({v1} / {v2} / {v3} km/h)...",
+      progOptimize: "3/3 — Route optimaliseren (12:00 > Zakelijk > Km)...",
+      progError: "❌ Fout: {msg}",
+      resultCardTitle: "🧭 Geoptimaliseerde ritlijst",
+      btnExportPdf: "📄 PDF exporteren",
+      btnExportExcel: "📥 Excel exporteren",
+      kpiStops: "Stops",
+      kpiKm: "Totale km",
+      kpiBascules: "Lambda-verschuivingen",
+      kmUnit: "km",
+      pkgPlural: "pakketten",
+      stepDepart: "VERTREK",
+      stepRetour: "TERUGKEER",
+      reorderHint: "✋ Sleep een stop (greep ☰), gebruik ▲ / ▼ of positie, en herbereken:",
+      recalcBtn: "🔄 Herberekenen",
+      titleDragHandle: "Slepen en neerzetten",
+      titleMoveUp: "Omhoog",
+      titleMoveDown: "Omlaag",
+      titleDesiredPos: "Gewenste positie",
+      statutLatePickup: "Na ophaallimiet ({time})",
+      statutLambda12: "Lambda-verschuiving (12:00 gemist)",
+      statutLateCommit: "Na limiet {time}",
+      statutLambdaPro: "Lambda-verschuiving (Zakelijk gesloten 12:00-14:00)",
+      disclaimerTitle: "⚠️ Disclaimer:",
+      disclaimerImportantTitle: "⚠️ Belangrijke disclaimer:",
+      disclaimerBody: "Weergegeven gegevens, verwachte aankomsttijden (ETA), afstanden en stopvolgordes zijn uitsluitend bedoeld als adviserende beslissingshulp. Deze tool kan fouten of benaderingen bevatten: de volledige verantwoordelijkheid ligt bij de gebruiker, die gezond verstand moet gebruiken en de geldende verkeersregels en verplichte veiligheidsinstructies strikt moet naleven.",
       calcBtn: "🚀 Optimale route berekenen",
-      bottomRgpd: "Gegevens lokaal verwerkt en na 1 uur automatisch gewist — Geen klantgegevens verzonden."
+      bottomRgpd: "Gegevens lokaal verwerkt en na 1 uur automatisch gewist — Geen klantgegevens verzonden.",
+      anonymousLabel: "Anoniem",
+      unidentifiedLabel: "Niet geïdentificeerd",
+      deviceMobile: "Mobiel",
+      deviceDesktop: "Desktop",
+      otherPlatform: "Overig",
+      confirmWipeAll: "Alle gegevens op dit apparaat (zendingen, GPS-cache, voorkeuren, tracking) direct wissen?",
+      alertWipedAll: "Alle lokale gegevens zijn gewist.",
+      alertNoStopsToMerge: "Geen zendingen om te controleren.",
+      alertMergedCount: "{count} dubbel(e) adres(sen) samengevoegd ({remaining} punt(en) behouden).",
+      alertNoDuplicates: "Geen dubbele adressen gevonden.",
+      alertEnterAddress: "Vul een volledig adres in.",
+      alertMaxStops: "Maximumlimiet van 120 punten bereikt.",
+      confirmClearStops: "Alle opgeslagen punten verwijderen?",
+      alertExcelImported: "{count} punt(en) succesvol geïmporteerd!",
+      alertExcelError: "Fout bij het lezen van het Excel-bestand: {msg}",
+      alertAddBeforeCalc: "Voeg ten minste één punt toe vóór het berekenen.",
+      alertPdfLoading: "PDF-module wordt geladen. Probeer het zo opnieuw.",
+      xlsOrder: "Volgorde",
+      xlsOperation: "Bewerking",
+      xlsTracking: "Tracking-ID",
+      xlsRecipient: "Bedrijf / Ontvanger",
+      xlsAddress: "Adres",
+      xlsType: "Type",
+      xlsCommit: "Deadline / Limiet",
+      xlsEta: "ETA (Aankomst)",
+      xlsDepart: "Vertrek (+Stop)",
+      xlsDist: "Afstand traject (km)",
+      xlsStatus: "Prioriteitsstatus",
+      pdfTitle: "Kilo Mike Lima Route Optimizer — Ritlijst",
+      pdfSub: "Gegenereerd op {date}{driverPart}  |  Profiel: {profile} ({sec}s/pt.)",
+      pdfDriver: "Chauffeur",
+      pdfTotalDist: "Totale afstand",
+      pdfColAddr: "Adres & ontvanger",
+      pdfColTypeCommit: "Type / Limiet",
+      pdfColKm: "Km",
+      pdfColStatus: "Status",
+      pdfDisclaimer: "Disclaimer: gegevens dienen alleen als adviserende beslissingshulp. De tool kan fouten bevatten; de gebruiker blijft volledig verantwoordelijk en moet verkeersregels strikt naleven.",
+      pdfPage: "Pagina"
     },
     it: {
+      headerMeta: "Supporto preparazione pre-partenza • P1: 12:00 > P2: Azienda > P3: Km{driverSuffix}",
+      summaryParams: "⚙️ Parametri partenza, velocità VL < 3,5t e telemetria",
+      lblLang: "Langue / Language",
+      lblDepotAddr: "Indirizzo deposito (Partenza / Ritorno)",
+      lblDriverProfile: "Profilo autista (tempo per tappa)",
+      profStandardShort: "Standard",
+      profConfirmeShort: "Autista esperto",
+      profNoviceShort: "Principiante",
+      optProfStandard: "🚚 Standard — 90s per tappa",
+      optProfConfirme: "⚡ Autista esperto — 45s per tappa",
+      optProfNovice: "🔰 Principiante — 120s per tappa",
+      lblStartTime: "Ora partenza deposito",
+      lblServiceSec: "Tempo di sosta per punto (s)",
+      lblVUrbain: "Urbano (km/h)",
+      lblVRoute: "Extraurbano",
+      lblVAutoroute: "Autostrada",
+      lblTelemetryUrl: "URL Google Apps Script (aperture / calcoli — opzionale)",
+      deviceSummary: "Profilo attivo: {profile} ({sec}s/pt.) • Dispositivo: {devId} — {device} • Sessioni: {pCount}/{tCount}",
+      rgpdTagIdentified: "🛡️ Tracciamento Sheets: ID dispositivo attivo (cancellazione 1h)",
+      rgpdTagAnonymous: "🛡️ Tracciamento Sheets: Contatore 100% anonimo (cancellazione 1h)",
+      btnRgpdPrefs: "🛡️ Preferenze GDPR",
+      btnWipeLocal: "🗑️ Cancella tutti i miei dati locali (colli, cache GPS, tracciamento)",
       addStopTitle: "➕ Aggiungi punto di consegna / ritiro",
       importExcel: "📂 Importa Excel",
       addrLabel: "Indirizzo completo (N., Via, CAP, Città)",
@@ -2607,16 +3211,128 @@ textarea {
       btnPro: "🏢 Azienda",
       btnPart: "🏠 Privato",
       commitLabel: "Impegno / Ora limite",
+      commitOptionalHint: "(opzionale se senza limite)",
+      noDeadline: "Senza limite",
       trackLabel: "Codice tracking (opzionale)",
       trackPlaceholder: "Es.: XX784512001",
       addBtn: "Aggiungi alla lista",
       stopsTitle: "📦 Colli registrati",
       dedupBtn: "🧹 Unisci duplicati",
       clearAllBtn: "Svuota tutto",
+      filterAllLabel: "Tutti",
+      filterLivLabel: "📦 Consegne",
+      filterRamLabel: "📥 Ritiri",
+      emptyStopsMsg: "Nessun punto aggiunto. Inserisci un indirizzo qui sopra o importa il tuo file Excel.",
+      noStopsForMode: "Nessun punto di tipo {mode} nell'elenco.",
+      modeLivLower: "consegna",
+      modeRamLower: "ritiro",
+      badgeLivraison: "📦 Consegna",
+      badgeRamasse: "📥 Ritiro",
+      badgePro: "🏢 Azienda",
+      badgePart: "🏠 Privato",
+      typeAgency: "Deposito",
+      titleToggleMode: "Clicca per alternare Consegna / Ritiro",
+      titleToggleCommit: "Clicca per cambiare l'ora limite",
+      titleToggleType: "Clicca per alternare Azienda / Privato",
+      feedbackTitle: "💬 Note e suggerimenti di miglioramento",
+      feedbackDesc: "Valuta lo strumento prima/dopo la preparazione del giro o annota un'idea per migliorarlo:",
+      feedbackPlaceholder: "Es.: Molto rapido sullo smistamento mattutino, sarebbe utile...",
+      btnSubmitFeedback: "Invia nota",
+      feedbackEmpty: "Scrivi una nota prima di inviare.",
+      feedbackSaved: "Nota salvata!",
+      lastFeedbackPrefix: "Ultima nota salvata:",
+      progGeocodeDepot: "1/3 — Geocodifica deposito tramite OpenStreetMap...",
+      progGeocodeStop: "1/3 — Geocodifica indirizzo {idx}/{total}: {addr}",
+      progMatrices: "2/3 — Calcolo distanze e tempi OSM ({v1} / {v2} / {v3} km/h)...",
+      progOptimize: "3/3 — Ottimizzazione percorso (12:00 > Azienda > Km)...",
+      progError: "❌ Errore: {msg}",
+      resultCardTitle: "🧭 Foglio di marcia ottimizzato",
+      btnExportPdf: "📄 Esporta PDF",
+      btnExportExcel: "📥 Esporta Excel",
+      kpiStops: "Tappe",
+      kpiKm: "Km tot.",
+      kpiBascules: "Scostamenti Lambda",
+      kmUnit: "km",
+      pkgPlural: "colli",
+      stepDepart: "PARTENZA",
+      stepRetour: "RITORNO",
+      reorderHint: "✋ Trascina una tappa (maniglia ☰), usa ▲ / ▼ o la posizione, poi ricalcola:",
+      recalcBtn: "🔄 Ricalcola",
+      titleDragHandle: "Trascina e rilascia",
+      titleMoveUp: "Sposta su",
+      titleMoveDown: "Sposta giù",
+      titleDesiredPos: "Posizione desiderata",
+      statutLatePickup: "Oltre limite ritiro ({time})",
+      statutLambda12: "Scostamento Lambda (12:00 superato)",
+      statutLateCommit: "Oltre limite {time}",
+      statutLambdaPro: "Scostamento Lambda (Azienda chiusa 12:00-14:00)",
+      disclaimerTitle: "⚠️ Avvertenza:",
+      disclaimerImportantTitle: "⚠️ Avvertenza importante:",
+      disclaimerBody: "I dati, gli orari stimati (ETA), le distanze e le sequenze di passaggio visualizzati sono forniti a titolo puramente consultivo e di supporto decisionale. Questo strumento può contenere errori o approssimazioni: l'intera responsabilità è dell'utente, che deve agire con buon senso e rispettare rigorosamente il codice della strada vigente e le istruzioni di sicurezza obbligatorie.",
       calcBtn: "🚀 Calcola percorso ottimale",
-      bottomRgpd: "Dati elaborati in locale ed eliminati automaticamente dopo 1 ora — Nessun dato cliente trasmesso."
+      bottomRgpd: "Dati elaborati in locale ed eliminati automaticamente dopo 1 ora — Nessun dato cliente trasmesso.",
+      anonymousLabel: "Anonimo",
+      unidentifiedLabel: "Non identificato",
+      deviceMobile: "Mobile",
+      deviceDesktop: "Desktop",
+      otherPlatform: "Altro",
+      confirmWipeAll: "Cancellare subito tutti i dati salvati su questo dispositivo (colli, cache GPS, preferenze, tracciamento)?",
+      alertWipedAll: "Tutti i dati locali sono stati cancellati.",
+      alertNoStopsToMerge: "Nessun collo da verificare.",
+      alertMergedCount: "{count} indirizzo/i duplicato/i unito/i ({remaining} punto/i mantenuto/i).",
+      alertNoDuplicates: "Nessun indirizzo duplicato rilevato.",
+      alertEnterAddress: "Inserisci un indirizzo completo.",
+      alertMaxStops: "Limite massimo di 120 punti raggiunto.",
+      confirmClearStops: "Eliminare tutti i punti salvati?",
+      alertExcelImported: "{count} punto/i importato/i con successo!",
+      alertExcelError: "Errore durante la lettura del file Excel: {msg}",
+      alertAddBeforeCalc: "Aggiungi almeno un punto prima di calcolare.",
+      alertPdfLoading: "Modulo PDF in caricamento. Riprova tra un attimo.",
+      xlsOrder: "Ordine",
+      xlsOperation: "Operazione",
+      xlsTracking: "Codice tracking",
+      xlsRecipient: "Azienda / Destinatario",
+      xlsAddress: "Indirizzo",
+      xlsType: "Tipo",
+      xlsCommit: "Impegno / Limite",
+      xlsEta: "ETA (Arrivo)",
+      xlsDepart: "Partenza (+Sosta)",
+      xlsDist: "Distanza tratta (km)",
+      xlsStatus: "Stato priorità",
+      pdfTitle: "Kilo Mike Lima Route Optimizer — Foglio di marcia",
+      pdfSub: "Generato il {date}{driverPart}  |  Profilo: {profile} ({sec}s/pt.)",
+      pdfDriver: "Autista",
+      pdfTotalDist: "Distanza totale",
+      pdfColAddr: "Indirizzo e destinatario",
+      pdfColTypeCommit: "Tipo / Limite",
+      pdfColKm: "Km",
+      pdfColStatus: "Stato",
+      pdfDisclaimer: "Avvertenza: dati forniti a titolo consultivo di supporto decisionale. Lo strumento può contenere errori; l'utente resta l'unico responsabile e deve rispettare rigorosamente le norme stradali.",
+      pdfPage: "Pagina"
     },
     ar: {
+      headerMeta: "مساعدة التحضير قبل الانطلاق • أولوية 1: 12:00 > أولوية 2: تجاري > أولوية 3: كم{driverSuffix}",
+      summaryParams: "⚙️ إعدادات الانطلاق، سرعات المركبات <3.5 طن والقياس عن بُعد",
+      lblLang: "Langue / Language",
+      lblDepotAddr: "عنوان المستودع (الانطلاق / العودة)",
+      lblDriverProfile: "ملف السائق (الوقت لكل نقطة)",
+      profStandardShort: "قياسي",
+      profConfirmeShort: "سائق خبير",
+      profNoviceShort: "مبتدئ",
+      optProfStandard: "🚚 قياسي — 90 ثانية لكل نقطة",
+      optProfConfirme: "⚡ سائق خبير — 45 ثانية لكل نقطة",
+      optProfNovice: "🔰 مبتدئ — 120 ثانية لكل نقطة",
+      lblStartTime: "وقت الانطلاق من المستودع",
+      lblServiceSec: "وقت التوقف لكل نقطة (ث)",
+      lblVUrbain: "داخل المدينة (كم/س)",
+      lblVRoute: "خارج المدينة",
+      lblVAutoroute: "طريق سريع",
+      lblTelemetryUrl: "رابط Google Apps Script (تتبع الفتح / الحساب — اختياري)",
+      deviceSummary: "الملف النشط: {profile} ({sec}ث/نقطة) • الجهاز: {devId} — {device} • الجلسات: {pCount}/{tCount}",
+      rgpdTagIdentified: "🛡️ تتبع Sheets: معرّف الجهاز مفعّل (حذف تلقائي خلال ساعة)",
+      rgpdTagAnonymous: "🛡️ تتبع Sheets: عدّاد مجهول 100% (حذف تلقائي خلال ساعة)",
+      btnRgpdPrefs: "🛡️ تفضيلات الخصوصية (GDPR)",
+      btnWipeLocal: "🗑️ مسح جميع بياناتي المحلية (الطرود، ذاكرة GPS، التتبع)",
       addStopTitle: "➕ إضافة نقطة تسليم أو استلام",
       importExcel: "📂 استيراد Excel",
       addrLabel: "العنوان الكامل (الرقم، الشارع، الرمز البريدي، المدينة)",
@@ -2628,16 +3344,128 @@ textarea {
       btnPro: "🏢 تجاري",
       btnPart: "🏠 فردي",
       commitLabel: "الموعد النهائي",
+      commitOptionalHint: "(اختياري إذا لم يكن هناك حد زمني)",
+      noDeadline: "بدون حد زمني",
       trackLabel: "رقم التتبع (اختياري)",
       trackPlaceholder: "مثال: XX784512001",
       addBtn: "إضافة إلى القائمة",
       stopsTitle: "📦 الطرود المسجلة",
       dedupBtn: "🧹 دمج المكرر",
       clearAllBtn: "مسح الكل",
+      filterAllLabel: "الكل",
+      filterLivLabel: "📦 التسليم",
+      filterRamLabel: "📥 الاستلام",
+      emptyStopsMsg: "لم تتم إضافة أي نقاط بعد. أدخل عنواناً أعلاه أو استورد ملف Excel.",
+      noStopsForMode: "لا توجد نقاط من نوع {mode} في القائمة.",
+      modeLivLower: "تسليم",
+      modeRamLower: "استلام",
+      badgeLivraison: "📦 تسليم",
+      badgeRamasse: "📥 استلام",
+      badgePro: "🏢 تجاري",
+      badgePart: "🏠 فردي",
+      typeAgency: "المستودع",
+      titleToggleMode: "انقر للتبديل بين تسليم / استلام",
+      titleToggleCommit: "انقر لتغيير الموعد النهائي",
+      titleToggleType: "انقر للتبديل بين تجاري / فردي",
+      feedbackTitle: "💬 ملاحظات واقتراحات التحسين",
+      feedbackDesc: "قيّم الأداة قبل/بعد تحضير الجولة أو دوّن فكرة لتحسينها:",
+      feedbackPlaceholder: "مثال: سريع جداً في الفرز الصباحي، يُفضّل إضافة...",
+      btnSubmitFeedback: "إرسال الملاحظة",
+      feedbackEmpty: "يرجى كتابة ملاحظة قبل الإرسال.",
+      feedbackSaved: "تم حفظ الملاحظة!",
+      lastFeedbackPrefix: "آخر ملاحظة محفوظة:",
+      progGeocodeDepot: "1/3 — تحديد إحداثيات المستودع عبر OpenStreetMap...",
+      progGeocodeStop: "1/3 — تحديد إحداثيات العنوان {idx}/{total}: {addr}",
+      progMatrices: "2/3 — حساب المسافات وأوقات OSM ({v1} / {v2} / {v3} كم/س)...",
+      progOptimize: "3/3 — تحسين المسار (12:00 > تجاري > كم)...",
+      progError: "❌ خطأ: {msg}",
+      resultCardTitle: "🧭 ورقة المسار المحسّنة",
+      btnExportPdf: "📄 تصدير PDF",
+      btnExportExcel: "📥 تصدير Excel",
+      kpiStops: "النقاط",
+      kpiKm: "إجمالي كم",
+      kpiBascules: "انحرافات Lambda",
+      kmUnit: "كم",
+      pkgPlural: "طرود",
+      stepDepart: "انطلاق",
+      stepRetour: "عودة",
+      reorderHint: "✋ اسحب وأفلت نقطة (مقبض ☰)، أو استخدم ▲ / ▼ أو الرقم، ثم أعد الحساب:",
+      recalcBtn: "🔄 إعادة الحساب",
+      titleDragHandle: "سحب وإفلات",
+      titleMoveUp: "تحريك لأعلى",
+      titleMoveDown: "تحريك لأسفل",
+      titleDesiredPos: "الموضع المطلوب",
+      statutLatePickup: "تجاوز حد الاستلام ({time})",
+      statutLambda12: "انحراف Lambda (تجاوز 12:00)",
+      statutLateCommit: "تجاوز الموعد {time}",
+      statutLambdaPro: "انحراف Lambda (إغلاق تجاري 12:00-14:00)",
+      disclaimerTitle: "⚠️ تنبيه:",
+      disclaimerImportantTitle: "⚠️ تنبيه مهم:",
+      disclaimerBody: "البيانات والأوقات المقدرة (ETA) والمسافات وترتيب التوقف المعروضة مقدمة لأغراض استرشادية لدعم القرار فقط. قد تتضمن هذه الأداة أخطاءً أو تقريبات: تقع المسؤولية الكاملة على المستخدم الذي يجب أن يتحلى بالحس السليم ويلتزم بدقة بقوانين المرور السارية وتعليمات السلامة الإلزامية.",
       calcBtn: "🚀 حساب المسار الأمثل",
-      bottomRgpd: "تتم معالجة البيانات محلياً وحذفها تلقائياً بعد ساعة واحدة — لا يتم إرسال أي بيانات عملاء."
+      bottomRgpd: "تتم معالجة البيانات محلياً وحذفها تلقائياً بعد ساعة واحدة — لا يتم إرسال أي بيانات عملاء.",
+      anonymousLabel: "مجهول",
+      unidentifiedLabel: "غير معرّف",
+      deviceMobile: "هاتف",
+      deviceDesktop: "حاسوب",
+      otherPlatform: "أخرى",
+      confirmWipeAll: "مسح جميع البيانات المخزنة على هذا الجهاز فوراً (الطرود، ذاكرة GPS، التفضيلات، التتبع)؟",
+      alertWipedAll: "تم مسح جميع البيانات المحلية.",
+      alertNoStopsToMerge: "لا توجد طرود للتحقق.",
+      alertMergedCount: "تم دمج {count} عنوان مكرر (تم الإبقاء على {remaining} نقطة).",
+      alertNoDuplicates: "لم يتم العثور على عناوين مكررة.",
+      alertEnterAddress: "يرجى إدخال عنوان كامل.",
+      alertMaxStops: "تم الوصول إلى الحد الأقصى وهو 120 نقطة.",
+      confirmClearStops: "حذف جميع النقاط المحفوظة؟",
+      alertExcelImported: "تم استيراد {count} نقطة بنجاح!",
+      alertExcelError: "خطأ أثناء قراءة ملف Excel: {msg}",
+      alertAddBeforeCalc: "أضف نقطة واحدة على الأقل قبل الحساب.",
+      alertPdfLoading: "جارٍ تحميل وحدة PDF. حاول مرة أخرى بعد قليل.",
+      xlsOrder: "الترتيب",
+      xlsOperation: "العملية",
+      xlsTracking: "رقم التتبع",
+      xlsRecipient: "الجهة / المستلم",
+      xlsAddress: "العنوان",
+      xlsType: "النوع",
+      xlsCommit: "الموعد النهائي",
+      xlsEta: "وقت الوصول (ETA)",
+      xlsDepart: "الانطلاق (+التوقف)",
+      xlsDist: "مسافة المرحلة (كم)",
+      xlsStatus: "حالة الأولوية",
+      pdfTitle: "Kilo Mike Lima Route Optimizer — ورقة المسار",
+      pdfSub: "أُنشئ في {date}{driverPart}  |  الملف: {profile} ({sec}ث/نقطة)",
+      pdfDriver: "السائق",
+      pdfTotalDist: "المسافة الإجمالية",
+      pdfColAddr: "العنوان والمستلم",
+      pdfColTypeCommit: "النوع / الموعد",
+      pdfColKm: "كم",
+      pdfColStatus: "الحالة",
+      pdfDisclaimer: "تنبيه: بيانات استرشادية لدعم القرار فقط. قد تحتوي الأداة على أخطاء؛ المستخدم مسؤول وحده ويجب الالتزام بقوانين المرور.",
+      pdfPage: "صفحة"
     },
     pl: {
+      headerMeta: "Wsparcie przygotowania przed wyjazdem • P1: 12:00 > P2: Firma > P3: Km{driverSuffix}",
+      summaryParams: "⚙️ Parametry wyjazdu, prędkości DMC < 3,5t i telemetria",
+      lblLang: "Langue / Language",
+      lblDepotAddr: "Adres bazy (Wyjazd / Powrót)",
+      lblDriverProfile: "Profil kierowcy (czas na punkt)",
+      profStandardShort: "Standardowy",
+      profConfirmeShort: "Doświadczony kierowca",
+      profNoviceShort: "Początkujący",
+      optProfStandard: "🚚 Standardowy — 90s na punkt",
+      optProfConfirme: "⚡ Doświadczony kierowca — 45s na punkt",
+      optProfNovice: "🔰 Początkujący — 120s na punkt",
+      lblStartTime: "Godzina wyjazdu z bazy",
+      lblServiceSec: "Czas postoju na punkt (s)",
+      lblVUrbain: "Miasto (km/h)",
+      lblVRoute: "Poza miastem",
+      lblVAutoroute: "Autostrada",
+      lblTelemetryUrl: "URL Google Apps Script (otwarcia / obliczenia — opcjonalnie)",
+      deviceSummary: "Aktywny profil: {profile} ({sec}s/pkt.) • Urządzenie: {devId} — {device} • Sesje: {pCount}/{tCount}",
+      rgpdTagIdentified: "🛡️ Śledzenie Sheets: ID urządzenia aktywne (czyszczenie po 1h)",
+      rgpdTagAnonymous: "🛡️ Śledzenie Sheets: Licznik w 100% anonimowy (czyszczenie po 1h)",
+      btnRgpdPrefs: "🛡️ Preferencje RODO / GDPR",
+      btnWipeLocal: "🗑️ Wyczyść wszystkie dane lokalne (paczki, pamięć GPS, śledzenie)",
       addStopTitle: "➕ Dodaj punkt doręczenia / odbioru",
       importExcel: "📂 Importuj Excel",
       addrLabel: "Pełny adres (Nr, Ulica, Kod pocztowy, Miasto)",
@@ -2649,16 +3477,128 @@ textarea {
       btnPro: "🏢 Firma",
       btnPart: "🏠 Osoba prywatna",
       commitLabel: "Limit czasowy",
+      commitOptionalHint: "(opcjonalnie bez limitu)",
+      noDeadline: "Bez limitu",
       trackLabel: "Numer śledzenia (opcjonalnie)",
       trackPlaceholder: "Np.: XX784512001",
       addBtn: "Dodaj do listy",
       stopsTitle: "📦 Zarejestrowane paczki",
       dedupBtn: "🧹 Scal duplikaty",
       clearAllBtn: "Wyczyść wszystko",
+      filterAllLabel: "Wszystkie",
+      filterLivLabel: "📦 Doręczenia",
+      filterRamLabel: "📥 Odbiory",
+      emptyStopsMsg: "Nie dodano jeszcze punktów. Wpisz adres powyżej lub zaimportuj plik Excel.",
+      noStopsForMode: "Brak punktów typu {mode} na liście.",
+      modeLivLower: "doręczenia",
+      modeRamLower: "odbioru",
+      badgeLivraison: "📦 Doręczenie",
+      badgeRamasse: "📥 Odbiór",
+      badgePro: "🏢 Firma",
+      badgePart: "🏠 Osoba prywatna",
+      typeAgency: "Baza",
+      titleToggleMode: "Kliknij, aby przełączyć Doręczenie / Odbiór",
+      titleToggleCommit: "Kliknij, aby zmienić limit czasowy",
+      titleToggleType: "Kliknij, aby przełączyć Firma / Osoba prywatna",
+      feedbackTitle: "💬 Uwagi i sugestie ulepszeń",
+      feedbackDesc: "Oceń narzędzie przed/po przygotowaniu trasy lub zapisz pomysł na ulepszenie:",
+      feedbackPlaceholder: "Np.: Bardzo szybko przy porannym sortowaniu, przydałoby się...",
+      btnSubmitFeedback: "Wyślij uwagę",
+      feedbackEmpty: "Wpisz uwagę przed wysłaniem.",
+      feedbackSaved: "Uwaga zapisana!",
+      lastFeedbackPrefix: "Ostatnia zapisana uwaga:",
+      progGeocodeDepot: "1/3 — Geokodowanie bazy przez OpenStreetMap...",
+      progGeocodeStop: "1/3 — Geokodowanie adresu {idx}/{total}: {addr}",
+      progMatrices: "2/3 — Obliczanie odległości i czasów OSM ({v1} / {v2} / {v3} km/h)...",
+      progOptimize: "3/3 — Optymalizacja trasy (12:00 > Firma > Km)...",
+      progError: "❌ Błąd: {msg}",
+      resultCardTitle: "🧭 Zoptymalizowana karta trasy",
+      btnExportPdf: "📄 Eksport PDF",
+      btnExportExcel: "📥 Eksport Excel",
+      kpiStops: "Punkty",
+      kpiKm: "Łącznie km",
+      kpiBascules: "Przesunięcia Lambda",
+      kmUnit: "km",
+      pkgPlural: "paczek",
+      stepDepart: "WYJAZD",
+      stepRetour: "POWRÓT",
+      reorderHint: "✋ Przeciągnij i upuść punkt (uchwyt ☰), użyj ▲ / ▼ lub pozycji, a potem przelicz:",
+      recalcBtn: "🔄 Przelicz",
+      titleDragHandle: "Przeciągnij i upuść",
+      titleMoveUp: "W górę",
+      titleMoveDown: "W dół",
+      titleDesiredPos: "Żądana pozycja",
+      statutLatePickup: "Po limicie odbioru ({time})",
+      statutLambda12: "Przesunięcie Lambda (przekroczono 12:00)",
+      statutLateCommit: "Po limicie {time}",
+      statutLambdaPro: "Przesunięcie Lambda (Firma zamknięta 12:00-14:00)",
+      disclaimerTitle: "⚠️ Zastrzeżenie:",
+      disclaimerImportantTitle: "⚠️ Ważne zastrzeżenie:",
+      disclaimerBody: "Wyświetlane dane, szacowane godziny przyjazdu (ETA), odległości i kolejność punktów mają charakter wyłącznie orientacyjny i wspomagają podejmowanie decyzji. Narzędzie może zawierać błędy lub przybliżenia: pełną odpowiedzialność ponosi użytkownik, który powinien kierować się zdrowym rozsądkiem oraz ściśle przestrzegać przepisów ruchu drogowego i obowiązkowych zasad bezpieczeństwa.",
       calcBtn: "🚀 Oblicz optymalną trasę",
-      bottomRgpd: "Dane przetwarzane lokalnie i usuwane automatycznie po 1 godzinie — Brak przesyłania danych klientów."
+      bottomRgpd: "Dane przetwarzane lokalnie i usuwane automatycznie po 1 godzinie — Brak przesyłania danych klientów.",
+      anonymousLabel: "Anonimowy",
+      unidentifiedLabel: "Niezidentyfikowany",
+      deviceMobile: "Mobilne",
+      deviceDesktop: "Komputer",
+      otherPlatform: "Inne",
+      confirmWipeAll: "Natychmiast usunąć wszystkie dane zapisane na tym urządzeniu (paczki, pamięć GPS, preferencje, śledzenie)?",
+      alertWipedAll: "Wszystkie dane lokalne zostały usunięte.",
+      alertNoStopsToMerge: "Brak paczek do sprawdzenia.",
+      alertMergedCount: "Scalono {count} zduplikowany(ch) adres(ów) (zachowano {remaining} punkt(ów)).",
+      alertNoDuplicates: "Nie wykryto zduplikowanych adresów.",
+      alertEnterAddress: "Podaj pełny adres.",
+      alertMaxStops: "Osiągnięto maksymalny limit 120 punktów.",
+      confirmClearStops: "Usunąć wszystkie zapisane punkty?",
+      alertExcelImported: "Pomyślnie zaimportowano {count} punkt(ów)!",
+      alertExcelError: "Błąd odczytu pliku Excel: {msg}",
+      alertAddBeforeCalc: "Dodaj co najmniej jeden punkt przed obliczeniem.",
+      alertPdfLoading: "Trwa ładowanie modułu PDF. Spróbuj ponownie za chwilę.",
+      xlsOrder: "Kolejność",
+      xlsOperation: "Operacja",
+      xlsTracking: "Numer śledzenia",
+      xlsRecipient: "Firma / Odbiorca",
+      xlsAddress: "Adres",
+      xlsType: "Typ",
+      xlsCommit: "Limit czasowy",
+      xlsEta: "ETA (Przyjazd)",
+      xlsDepart: "Wyjazd (+Postój)",
+      xlsDist: "Odległość odcinka (km)",
+      xlsStatus: "Status priorytetu",
+      pdfTitle: "Kilo Mike Lima Route Optimizer — Karta trasy",
+      pdfSub: "Wygenerowano {date}{driverPart}  |  Profil: {profile} ({sec}s/pkt.)",
+      pdfDriver: "Kierowca",
+      pdfTotalDist: "Łączny dystans",
+      pdfColAddr: "Adres i odbiorca",
+      pdfColTypeCommit: "Typ / Limit",
+      pdfColKm: "Km",
+      pdfColStatus: "Status",
+      pdfDisclaimer: "Zastrzeżenie: dane orientacyjne wspomagające decyzję. Narzędzie może zawierać błędy; wyłączną odpowiedzialność ponosi użytkownik i musi ściśle przestrzegać przepisów ruchu drogowego.",
+      pdfPage: "Strona"
     },
     tr: {
+      headerMeta: "Çıkış öncesi hazırlık desteği • Ö1: 12:00 > Ö2: Kurumsal > Ö3: Km{driverSuffix}",
+      summaryParams: "⚙️ Çıkış ayarları, <3,5t hafif araç hızları ve telemetri",
+      lblLang: "Langue / Language",
+      lblDepotAddr: "Depo adresi (Çıkış / Dönüş)",
+      lblDriverProfile: "Sürücü profili (nokta başı süre)",
+      profStandardShort: "Standart",
+      profConfirmeShort: "Deneyimli sürücü",
+      profNoviceShort: "Yeni başlayan",
+      optProfStandard: "🚚 Standart — nokta başı 90sn",
+      optProfConfirme: "⚡ Deneyimli sürücü — nokta başı 45sn",
+      optProfNovice: "🔰 Yeni başlayan — nokta başı 120sn",
+      lblStartTime: "Depo çıkış saati",
+      lblServiceSec: "Nokta başı durma süresi (sn)",
+      lblVUrbain: "Şehir içi (km/sa)",
+      lblVRoute: "Şehir dışı",
+      lblVAutoroute: "Otoyol",
+      lblTelemetryUrl: "Google Apps Script URL (açılış / hesaplama takibi — isteğe bağlı)",
+      deviceSummary: "Aktif profil: {profile} ({sec}sn/nokta) • Cihaz: {devId} — {device} • Oturum: {pCount}/{tCount}",
+      rgpdTagIdentified: "🛡️ Sheets takibi: Cihaz kimliği açık (1 saatte otomatik silme)",
+      rgpdTagAnonymous: "🛡️ Sheets takibi: %100 anonim sayaç (1 saatte otomatik silme)",
+      btnRgpdPrefs: "🛡️ KVKK / GDPR Tercihleri",
+      btnWipeLocal: "🗑️ Tüm yerel verilerimi sil (gönderiler, GPS önbelleği, takip)",
       addStopTitle: "➕ Teslimat / alım noktası ekle",
       importExcel: "📂 Excel İçe Aktar",
       addrLabel: "Tam adres (No, Sokak, Posta kodu, Şehir)",
@@ -2670,14 +3610,104 @@ textarea {
       btnPro: "🏢 Kurumsal",
       btnPart: "🏠 Bireysel",
       commitLabel: "Son teslim saati",
+      commitOptionalHint: "(sınır yoksa isteğe bağlı)",
+      noDeadline: "Sınırsız",
       trackLabel: "Takip numarası (isteğe bağlı)",
       trackPlaceholder: "Örn.: XX784512001",
       addBtn: "Listeye ekle",
       stopsTitle: "📦 Kayıtlı gönderiler",
       dedupBtn: "🧹 Yinelenenleri birleştir",
       clearAllBtn: "Tümünü temizle",
+      filterAllLabel: "Tümü",
+      filterLivLabel: "📦 Teslimatlar",
+      filterRamLabel: "📥 Alımlar",
+      emptyStopsMsg: "Henüz nokta eklenmedi. Yukarıya bir adres girin veya Excel dosyanızı içe aktarın.",
+      noStopsForMode: "Listede {mode} türünde nokta yok.",
+      modeLivLower: "teslimat",
+      modeRamLower: "alım",
+      badgeLivraison: "📦 Teslimat",
+      badgeRamasse: "📥 Alım",
+      badgePro: "🏢 Kurumsal",
+      badgePart: "🏠 Bireysel",
+      typeAgency: "Depo",
+      titleToggleMode: "Teslimat / Alım değiştirmek için tıklayın",
+      titleToggleCommit: "Son saati değiştirmek için tıklayın",
+      titleToggleType: "Kurumsal / Bireysel değiştirmek için tıklayın",
+      feedbackTitle: "💬 Görüş ve iyileştirme önerileri",
+      feedbackDesc: "Rota hazırlığı öncesi/sonrası aracı değerlendirin veya iyileştirme fikrinizi yazın:",
+      feedbackPlaceholder: "Örn.: Sabah tasnifinde çok hızlı, şu da eklense iyi olur...",
+      btnSubmitFeedback: "Görüşü gönder",
+      feedbackEmpty: "Göndermeden önce bir görüş yazın.",
+      feedbackSaved: "Görüş kaydedildi!",
+      lastFeedbackPrefix: "Son kaydedilen görüş:",
+      progGeocodeDepot: "1/3 — OpenStreetMap üzerinden depo koordinatları alınıyor...",
+      progGeocodeStop: "1/3 — Adres koordinatı alınıyor {idx}/{total}: {addr}",
+      progMatrices: "2/3 — OSM mesafe ve süreleri hesaplanıyor ({v1} / {v2} / {v3} km/sa)...",
+      progOptimize: "3/3 — Rota optimize ediliyor (12:00 > Kurumsal > Km)...",
+      progError: "❌ Hata: {msg}",
+      resultCardTitle: "🧭 Optimize edilmiş rota planı",
+      btnExportPdf: "📄 PDF Dışa Aktar",
+      btnExportExcel: "📥 Excel Dışa Aktar",
+      kpiStops: "Duraklar",
+      kpiKm: "Toplam km",
+      kpiBascules: "Lambda kaymaları",
+      kmUnit: "km",
+      pkgPlural: "koli",
+      stepDepart: "ÇIKIŞ",
+      stepRetour: "DÖNÜŞ",
+      reorderHint: "✋ Bir durağı sürükleyip bırakın (tutacak ☰), ▲ / ▼ veya sırayı kullanın, sonra yeniden hesaplayın:",
+      recalcBtn: "🔄 Yeniden hesapla",
+      titleDragHandle: "Sürükle ve bırak",
+      titleMoveUp: "Yukarı taşı",
+      titleMoveDown: "Aşağı taşı",
+      titleDesiredPos: "İstenen sıra",
+      statutLatePickup: "Alım sınırı aşıldı ({time})",
+      statutLambda12: "Lambda kayması (12:00 geçildi)",
+      statutLateCommit: "{time} sınırı aşıldı",
+      statutLambdaPro: "Lambda kayması (Kurumsal kapalı 12:00-14:00)",
+      disclaimerTitle: "⚠️ Uyarı:",
+      disclaimerImportantTitle: "⚠️ Önemli uyarı:",
+      disclaimerBody: "Gösterilen veriler, tahmini varış saatleri (ETA), mesafeler ve durak sıraları yalnızca karar desteğine yönelik danışma niteliğindedir. Bu araç hata veya yaklaşık değerler içerebilir: tüm sorumluluk kullanıcıya aittir; kullanıcı sağduyulu davranmalı ve yürürlükteki trafik kuralları ile zorunlu güvenlik talimatlarına kesinlikle uymalıdır.",
       calcBtn: "🚀 En iyi rotayı hesapla",
-      bottomRgpd: "Veriler yerel olarak işlenir ve 1 saat sonra otomatik silinir — Müşteri verisi aktarılmaz."
+      bottomRgpd: "Veriler yerel olarak işlenir ve 1 saat sonra otomatik silinir — Müşteri verisi aktarılmaz.",
+      anonymousLabel: "Anonim",
+      unidentifiedLabel: "Kimliksiz",
+      deviceMobile: "Mobil",
+      deviceDesktop: "Masaüstü",
+      otherPlatform: "Diğer",
+      confirmWipeAll: "Bu cihazda saklanan tüm verileri (gönderiler, GPS önbelleği, tercihler, takip) hemen silmek istiyor musunuz?",
+      alertWipedAll: "Tüm yerel veriler silindi.",
+      alertNoStopsToMerge: "Kontrol edilecek gönderi yok.",
+      alertMergedCount: "{count} yinelenen adres birleştirildi ({remaining} nokta korundu).",
+      alertNoDuplicates: "Yinelenen adres bulunamadı.",
+      alertEnterAddress: "Lütfen tam bir adres girin.",
+      alertMaxStops: "Azami 120 nokta sınırına ulaşıldı.",
+      confirmClearStops: "Kaydedilen tüm noktalar silinsin mi?",
+      alertExcelImported: "{count} nokta başarıyla içe aktarıldı!",
+      alertExcelError: "Excel dosyası okunurken hata oluştu: {msg}",
+      alertAddBeforeCalc: "Hesaplamadan önce en az bir nokta ekleyin.",
+      alertPdfLoading: "PDF modülü yükleniyor. Lütfen birazdan tekrar deneyin.",
+      xlsOrder: "Sıra",
+      xlsOperation: "İşlem",
+      xlsTracking: "Takip no",
+      xlsRecipient: "Kurumsal / Alıcı adı",
+      xlsAddress: "Adres",
+      xlsType: "Tür",
+      xlsCommit: "Son saat / Limit",
+      xlsEta: "ETA (Varış)",
+      xlsDepart: "Çıkış (+Durak)",
+      xlsDist: "Etap mesafesi (km)",
+      xlsStatus: "Öncelik durumu",
+      pdfTitle: "Kilo Mike Lima Route Optimizer — Rota Planı",
+      pdfSub: "{date} tarihinde oluşturuldu{driverPart}  |  Profil: {profile} ({sec}sn/nokta)",
+      pdfDriver: "Sürücü",
+      pdfTotalDist: "Toplam mesafe",
+      pdfColAddr: "Adres ve alıcı",
+      pdfColTypeCommit: "Tür / Limit",
+      pdfColKm: "Km",
+      pdfColStatus: "Durum",
+      pdfDisclaimer: "Uyarı: veriler yalnızca karar desteği amaçlıdır. Araç hata içerebilir; tek sorumluluk kullanıcıdadır ve trafik kurallarına kesinlikle uyulmalıdır.",
+      pdfPage: "Sayfa"
     }
   };
 
@@ -2689,32 +3719,108 @@ textarea {
     const sel = document.getElementById('langSelect');
     if (sel) sel.value = code;
     const t = I18N[code];
+
     const setTxt = (selector, val) => {
       const el = document.querySelector(selector);
-      if (el && val) el.textContent = val;
+      if (el && val !== undefined) el.textContent = val;
     };
     const setPh = (selector, val) => {
       const el = document.querySelector(selector);
-      if (el && val) el.placeholder = val;
+      if (el && val !== undefined) el.placeholder = val;
     };
+
+    // Paramètres & en-tête
+    setTxt('#summaryParams', t.summaryParams);
+    setTxt('#lblLang', t.lblLang);
+    setTxt('#lblDepotAddr', t.lblDepotAddr);
+    setTxt('#lblDriverProfile', t.lblDriverProfile);
+    setTxt('#optProfStandard', t.optProfStandard);
+    setTxt('#optProfConfirme', t.optProfConfirme);
+    setTxt('#optProfNovice', t.optProfNovice);
+    setTxt('#lblStartTime', t.lblStartTime);
+    setTxt('#lblServiceSec', t.lblServiceSec);
+    setTxt('#lblVUrbain', t.lblVUrbain);
+    setTxt('#lblVRoute', t.lblVRoute);
+    setTxt('#lblVAutoroute', t.lblVAutoroute);
+    setTxt('#lblTelemetryUrl', t.lblTelemetryUrl);
+    setTxt('#btnRgpdPrefs', t.btnRgpdPrefs);
+    setTxt('#btnWipeLocal', t.btnWipeLocal);
+
+    // Formulaire d'ajout
+    setTxt('#addStopTitleText', t.addStopTitle);
     setTxt('label[for="excelUpload"]', t.importExcel);
+    setTxt('#lblInAddr', t.addrLabel);
     setPh('#inAddr', t.addrPlaceholder);
+    setTxt('#lblOpMode', t.opLabel);
     setTxt('#btnModeLiv', t.btnLiv);
     setTxt('#btnModeRam', t.btnRam);
+    setTxt('#lblRecipType', t.typeLabel);
     setTxt('#btnPro', t.btnPro);
     setTxt('#btnPart', t.btnPart);
+    setTxt('#lblCommitField', t.commitLabel);
+    setTxt('#btnNoCommit', t.noDeadline);
+    setTxt('#lblInTracking', t.trackLabel);
     setPh('#inTracking', t.trackPlaceholder);
-    setTxt('.btn.btn-primary[onclick="addStop()"]', t.addBtn);
-    setTxt('#stopsListCard .card-title > span', t.stopsTitle);
-    setTxt('button[onclick="deduplicateStops(true)"]', t.dedupBtn);
-    setTxt('button[onclick="clearAllStops()"]', t.clearAllBtn);
+    setTxt('#btnAddStopSubmit', t.addBtn);
+    if (currentMode === 'Ramasse') {
+      setTxt('#commitOptionalHint', t.commitOptionalHint);
+    }
+
+    // Liste des colis
+    setTxt('#stopsListTitleText', t.stopsTitle);
+    setTxt('#btnDedupStops', t.dedupBtn);
+    setTxt('#btnClearStops', t.clearAllBtn);
+
+    // Remarques & suggestions
+    setTxt('#feedbackTitleText', t.feedbackTitle);
+    setTxt('#feedbackDescText', t.feedbackDesc);
+    setPh('#feedbackInput', t.feedbackPlaceholder);
+    setTxt('#btnSubmitFeedback', t.btnSubmitFeedback);
+
+    // Résultat / KPI / Avertissements
+    setTxt('#resultCardTitleText', t.resultCardTitle);
+    setTxt('#btnExportPdf', t.btnExportPdf);
+    setTxt('#btnExportExcel', t.btnExportExcel);
+    setTxt('#kpiStopsLbl', t.kpiStops);
+    setTxt('#kpiKmLbl', t.kpiKm);
+    setTxt('#kpiBasculesLbl', t.kpiBascules);
+
+    document.querySelectorAll('.result-disclaimer-box .disclaimer-strong').forEach(el => {
+      el.textContent = t.disclaimerTitle;
+    });
+    document.querySelectorAll('#bottomDisclaimerCard .disclaimer-strong').forEach(el => {
+      el.textContent = t.disclaimerImportantTitle;
+    });
+    document.querySelectorAll('.disclaimer-body').forEach(el => {
+      el.textContent = t.disclaimerBody;
+    });
+
     setTxt('.sticky-footer .btn-accent', t.calcBtn);
     setTxt('#bottomRgpdLine', t.bottomRgpd);
+
+    updateHeaderAndDeviceInfo();
+    renderStops();
+    if (lastOptContext && lastOptimizedRoute.length) {
+      recalculateFromCurrentOrder(false);
+    }
   }
 
-  setLanguage(localStorage.getItem('kml_lang') || 'fr');
-
-  renderStops();
+  (function initAuth() {
+    document.getElementById('telemetryUrl').value = getTelemetryUrl();
+    const savedDriver = localStorage.getItem('kml_driver_label') || '';
+    applyDriverProfile(getDriverProfileKey(), false);
+    recordConnection('OPEN', savedDriver);
+    setLanguage(localStorage.getItem('kml_lang') || 'fr');
+    if (!localStorage.getItem('kml_rgpd_seen')) {
+      openRgpdModal();
+    } else {
+      trackEvent('app_open', {
+        total_connections: getConnectionStats().totalConnections,
+        profile_connections: getConnectionStats().profileCount,
+        telemetry_mode: hasTelemetryConsent() ? 'identified_device' : 'anonymous'
+      });
+    }
+  })();
 </script>
 </body>
 </html>
