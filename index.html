@@ -405,12 +405,12 @@ textarea {
   <h1>
     <span>🚚 Kilo Mike Lima Route Optimizer</span>
     <div class="header-right">
-      <button type="button" class="btn-rgpd-link" onclick="openRgpdModal()">🛡️ RGPD</button>
+      
       <span class="badge-count" id="stopCounter">0 / 120</span>
       
     </div>
   </h1>
-  <p id="headerSub">« Organisation et optimisation égale plus vite à la maison. »</p>
+  
   <p id="headerMeta" style="font-size:0.72rem; color:#93c5fd; margin-top:2px;">Aide à la préparation avant départ • P1: 12h00 &gt; P2: Pro &gt; P3: Km</p>
 </header>
 
@@ -422,7 +422,21 @@ textarea {
       <summary>⚙️ Paramètres départ, vitesses VL &lt; 3,5t &amp; télémétrie</summary>
       <div style="margin-top:12px;">
         <div style="margin-bottom:8px;">
-          <label>Adresse Agence (Départ / Retour)</label>
+          <label id="lblLang" for="langSelect">Langue / Language</label>
+          <select id="langSelect" onchange="setLanguage(this.value)">
+            <option value="fr">🇫🇷 Français</option>
+            <option value="en">🇬🇧 English</option>
+            <option value="de">🇩🇪 Deutsch</option>
+            <option value="es">🇪🇸 Español</option>
+            <option value="nl">🇳🇱 Nederlands</option>
+            <option value="it">🇮🇹 Italiano</option>
+            <option value="ar">🇸🇦 العربية</option>
+            <option value="pl">🇵🇱 Polski</option>
+            <option value="tr">🇹🇷 Türkçe</option>
+          </select>
+        </div>
+        <div style="margin-bottom:8px;">
+          <label id="lblDepotAddr">Adresse Agence (Départ / Retour)</label>
           <input type="text" id="depotAddr" value="1 Rue André Maginot, 57365 Flévy, France" />
         </div>
         <div style="margin-bottom:8px;">
@@ -606,6 +620,11 @@ textarea {
     <div class="disclaimer-box">
       <strong>⚠️ Avertissement important :</strong> Les données, horaires (ETA), distances et ordres de passage affichés sont fournis à titre purement consultatif et ont pour but d'aider à la décision. Cet outil peut comporter des erreurs ou approximations : l'entière responsabilité incombe à l'utilisateur, qui doit faire preuve de bon sens et suivre strictement la réglementation routière en vigueur ainsi que les consignes de sécurité obligatoires.
     </div>
+  </div>
+
+
+  <div id="bottomRgpdLine" style="max-width:720px; margin:10px auto 6px; padding:0 12px; font-size:0.7rem; color:var(--muted); text-align:center;">
+    Données traitées localement et purgées automatiquement après 1 heure — Aucune donnée client transmise.
   </div>
 
 <div class="sticky-footer">
@@ -941,7 +960,7 @@ textarea {
     const prof = DRIVER_PROFILES[getDriverProfileKey()] || DRIVER_PROFILES.standard;
     const cStats = getConnectionStats();
     document.getElementById('headerMeta').textContent =
-      `Profil: ${prof.label} (${prof.sec}s/pt)${label ? ' • ' + label : ''} • Purge auto: 1h`;
+      `Profil: ${prof.label} (${prof.sec}s/pt)${label ? ' • ' + label : ''} • P1: 12h00 > P2: Pro > P3: Km`;
     document.getElementById('deviceSummary').textContent =
       `Profil actif : ${prof.label} (${prof.sec}s/pt) • Appareil : ${getOrCreateDeviceId()} — ${deviceInfo} • Connexions: ${cStats.profileCount}/${cStats.totalConnections}`;
     const rgpdTag = document.getElementById('rgpdStatusTag');
@@ -2468,6 +2487,232 @@ textarea {
     doc.save(fileName);
     trackEvent('pdf_export', { rows_count: lastOptimizedRoute.length, filename: fileName });
   }
+
+
+  const I18N = {
+    fr: {
+      addStopTitle: "➕ Ajouter un point de livraison",
+      importExcel: "📂 Importer Excel",
+      addrLabel: "Adresse complète (N° + Rue + Code Postal + Ville)",
+      addrPlaceholder: "Ex: 12 Rue Serpenoise, 57000 Metz",
+      opLabel: "Opération (Livraison / Ramasse)",
+      btnLiv: "📦 Livraison",
+      btnRam: "📥 Ramasse",
+      typeLabel: "Type de destinataire",
+      btnPro: "🏢 Pro",
+      btnPart: "🏠 Particulier",
+      commitLabel: "Commit / Heure limite",
+      trackLabel: "Tracking ID (optionnel)",
+      trackPlaceholder: "Ex: XX784512001",
+      addBtn: "Ajouter à la liste",
+      stopsTitle: "📦 Colis enregistrés",
+      dedupBtn: "🧹 Fusionner doublons",
+      clearAllBtn: "Tout vider",
+      calcBtn: "🚀 Calculer l'itinéraire optimal",
+      bottomRgpd: "Données traitées localement et purgées automatiquement après 1 heure — Aucune donnée client transmise."
+    },
+    en: {
+      addStopTitle: "➕ Add delivery / pickup stop",
+      importExcel: "📂 Import Excel",
+      addrLabel: "Full address (Street #, Street, Postal code, City)",
+      addrPlaceholder: "Ex: 12 Rue Serpenoise, 57000 Metz",
+      opLabel: "Operation (Delivery / Pickup)",
+      btnLiv: "📦 Delivery",
+      btnRam: "📥 Pickup",
+      typeLabel: "Recipient type",
+      btnPro: "🏢 Business",
+      btnPart: "🏠 Residential",
+      commitLabel: "Commit / Cutoff time",
+      trackLabel: "Tracking ID (optional)",
+      trackPlaceholder: "Ex: XX784512001",
+      addBtn: "Add to list",
+      stopsTitle: "📦 Registered parcels",
+      dedupBtn: "🧹 Merge duplicates",
+      clearAllBtn: "Clear all",
+      calcBtn: "🚀 Calculate optimal route",
+      bottomRgpd: "Data processed locally and purged automatically after 1 hour — No customer data transmitted."
+    },
+    de: {
+      addStopTitle: "➕ Zustell- / Abholpunkt hinzufügen",
+      importExcel: "📂 Excel importieren",
+      addrLabel: "Vollständige Adresse (Hausnr., Straße, PLZ, Ort)",
+      addrPlaceholder: "Bsp.: 12 Rue Serpenoise, 57000 Metz",
+      opLabel: "Vorgang (Zustellung / Abholung)",
+      btnLiv: "📦 Zustellung",
+      btnRam: "📥 Abholung",
+      typeLabel: "Empfängertyp",
+      btnPro: "🏢 Geschäftlich",
+      btnPart: "🏠 Privat",
+      commitLabel: "Zeitfenster / Limit",
+      trackLabel: "Tracking-ID (optional)",
+      trackPlaceholder: "Bsp.: XX784512001",
+      addBtn: "Zur Liste hinzufügen",
+      stopsTitle: "📦 Erfasste Sendungen",
+      dedupBtn: "🧹 Duplikate zusammenführen",
+      clearAllBtn: "Alles leeren",
+      calcBtn: "🚀 Optimale Route berechnen",
+      bottomRgpd: "Lokale Verarbeitung und automatische Löschung nach 1 Stunde — Keine Kundendaten übertragen."
+    },
+    es: {
+      addStopTitle: "➕ Añadir punto de entrega / recogida",
+      importExcel: "📂 Importar Excel",
+      addrLabel: "Dirección completa (N.º, Calle, CP, Ciudad)",
+      addrPlaceholder: "Ej.: 12 Rue Serpenoise, 57000 Metz",
+      opLabel: "Operación (Entrega / Recogida)",
+      btnLiv: "📦 Entrega",
+      btnRam: "📥 Recogida",
+      typeLabel: "Tipo de destinatario",
+      btnPro: "🏢 Empresa",
+      btnPart: "🏠 Particular",
+      commitLabel: "Compromiso / Hora límite",
+      trackLabel: "ID de seguimiento (opcional)",
+      trackPlaceholder: "Ej.: XX784512001",
+      addBtn: "Añadir a la lista",
+      stopsTitle: "📦 Envíos registrados",
+      dedupBtn: "🧹 Fusionar duplicados",
+      clearAllBtn: "Vaciar todo",
+      calcBtn: "🚀 Calcular ruta óptima",
+      bottomRgpd: "Datos procesados localmente y eliminados automáticamente tras 1 hora — Sin datos de clientes transmitidos."
+    },
+    nl: {
+      addStopTitle: "➕ Lever- / ophaalpunt toevoegen",
+      importExcel: "📂 Excel importeren",
+      addrLabel: "Volledig adres (Nr., Straat, Postcode, Plaats)",
+      addrPlaceholder: "Bijv.: 12 Rue Serpenoise, 57000 Metz",
+      opLabel: "Bewerking (Levering / Ophaling)",
+      btnLiv: "📦 Levering",
+      btnRam: "📥 Ophaling",
+      typeLabel: "Type ontvanger",
+      btnPro: "🏢 Zakelijk",
+      btnPart: "🏠 Particulier",
+      commitLabel: "Deadline / Uiterste tijd",
+      trackLabel: "Tracking-ID (optioneel)",
+      trackPlaceholder: "Bijv.: XX784512001",
+      addBtn: "Toevoegen aan lijst",
+      stopsTitle: "📦 Geregistreerde zendingen",
+      dedupBtn: "🧹 Dubbelen samenvoegen",
+      clearAllBtn: "Alles wissen",
+      calcBtn: "🚀 Optimale route berekenen",
+      bottomRgpd: "Gegevens lokaal verwerkt en na 1 uur automatisch gewist — Geen klantgegevens verzonden."
+    },
+    it: {
+      addStopTitle: "➕ Aggiungi punto di consegna / ritiro",
+      importExcel: "📂 Importa Excel",
+      addrLabel: "Indirizzo completo (N., Via, CAP, Città)",
+      addrPlaceholder: "Es.: 12 Rue Serpenoise, 57000 Metz",
+      opLabel: "Operazione (Consegna / Ritiro)",
+      btnLiv: "📦 Consegna",
+      btnRam: "📥 Ritiro",
+      typeLabel: "Tipo destinatario",
+      btnPro: "🏢 Azienda",
+      btnPart: "🏠 Privato",
+      commitLabel: "Impegno / Ora limite",
+      trackLabel: "Codice tracking (opzionale)",
+      trackPlaceholder: "Es.: XX784512001",
+      addBtn: "Aggiungi alla lista",
+      stopsTitle: "📦 Colli registrati",
+      dedupBtn: "🧹 Unisci duplicati",
+      clearAllBtn: "Svuota tutto",
+      calcBtn: "🚀 Calcola percorso ottimale",
+      bottomRgpd: "Dati elaborati in locale ed eliminati automaticamente dopo 1 ora — Nessun dato cliente trasmesso."
+    },
+    ar: {
+      addStopTitle: "➕ إضافة نقطة تسليم أو استلام",
+      importExcel: "📂 استيراد Excel",
+      addrLabel: "العنوان الكامل (الرقم، الشارع، الرمز البريدي، المدينة)",
+      addrPlaceholder: "مثال: 12 Rue Serpenoise, 57000 Metz",
+      opLabel: "العملية (تسليم / استلام)",
+      btnLiv: "📦 تسليم",
+      btnRam: "📥 استلام",
+      typeLabel: "نوع المستلم",
+      btnPro: "🏢 تجاري",
+      btnPart: "🏠 فردي",
+      commitLabel: "الموعد النهائي",
+      trackLabel: "رقم التتبع (اختياري)",
+      trackPlaceholder: "مثال: XX784512001",
+      addBtn: "إضافة إلى القائمة",
+      stopsTitle: "📦 الطرود المسجلة",
+      dedupBtn: "🧹 دمج المكرر",
+      clearAllBtn: "مسح الكل",
+      calcBtn: "🚀 حساب المسار الأمثل",
+      bottomRgpd: "تتم معالجة البيانات محلياً وحذفها تلقائياً بعد ساعة واحدة — لا يتم إرسال أي بيانات عملاء."
+    },
+    pl: {
+      addStopTitle: "➕ Dodaj punkt doręczenia / odbioru",
+      importExcel: "📂 Importuj Excel",
+      addrLabel: "Pełny adres (Nr, Ulica, Kod pocztowy, Miasto)",
+      addrPlaceholder: "Np.: 12 Rue Serpenoise, 57000 Metz",
+      opLabel: "Operacja (Doręczenie / Odbiór)",
+      btnLiv: "📦 Doręczenie",
+      btnRam: "📥 Odbiór",
+      typeLabel: "Typ odbiorcy",
+      btnPro: "🏢 Firma",
+      btnPart: "🏠 Osoba prywatna",
+      commitLabel: "Limit czasowy",
+      trackLabel: "Numer śledzenia (opcjonalnie)",
+      trackPlaceholder: "Np.: XX784512001",
+      addBtn: "Dodaj do listy",
+      stopsTitle: "📦 Zarejestrowane paczki",
+      dedupBtn: "🧹 Scal duplikaty",
+      clearAllBtn: "Wyczyść wszystko",
+      calcBtn: "🚀 Oblicz optymalną trasę",
+      bottomRgpd: "Dane przetwarzane lokalnie i usuwane automatycznie po 1 godzinie — Brak przesyłania danych klientów."
+    },
+    tr: {
+      addStopTitle: "➕ Teslimat / alım noktası ekle",
+      importExcel: "📂 Excel İçe Aktar",
+      addrLabel: "Tam adres (No, Sokak, Posta kodu, Şehir)",
+      addrPlaceholder: "Örn.: 12 Rue Serpenoise, 57000 Metz",
+      opLabel: "İşlem (Teslimat / Alım)",
+      btnLiv: "📦 Teslimat",
+      btnRam: "📥 Alım",
+      typeLabel: "Alıcı türü",
+      btnPro: "🏢 Kurumsal",
+      btnPart: "🏠 Bireysel",
+      commitLabel: "Son teslim saati",
+      trackLabel: "Takip numarası (isteğe bağlı)",
+      trackPlaceholder: "Örn.: XX784512001",
+      addBtn: "Listeye ekle",
+      stopsTitle: "📦 Kayıtlı gönderiler",
+      dedupBtn: "🧹 Yinelenenleri birleştir",
+      clearAllBtn: "Tümünü temizle",
+      calcBtn: "🚀 En iyi rotayı hesapla",
+      bottomRgpd: "Veriler yerel olarak işlenir ve 1 saat sonra otomatik silinir — Müşteri verisi aktarılmaz."
+    }
+  };
+
+  function setLanguage(lang) {
+    const code = I18N[lang] ? lang : 'fr';
+    localStorage.setItem('kml_lang', code);
+    document.documentElement.lang = code;
+    document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+    const sel = document.getElementById('langSelect');
+    if (sel) sel.value = code;
+    const t = I18N[code];
+    const setTxt = (selector, val) => {
+      const el = document.querySelector(selector);
+      if (el && val) el.textContent = val;
+    };
+    const setPh = (selector, val) => {
+      const el = document.querySelector(selector);
+      if (el && val) el.placeholder = val;
+    };
+    setTxt('label[for="excelUpload"]', t.importExcel);
+    setPh('#inAddr', t.addrPlaceholder);
+    setTxt('#btnModeLiv', t.btnLiv);
+    setTxt('#btnModeRam', t.btnRam);
+    setTxt('#btnPro', t.btnPro);
+    setTxt('#btnPart', t.btnPart);
+    setPh('#inTracking', t.trackPlaceholder);
+    setTxt('.btn.btn-primary[onclick="addStop()"]', t.addBtn);
+    setTxt('#stopsListCard .card-title > span', t.stopsTitle);
+    setTxt('button[onclick="deduplicateStops(true)"]', t.dedupBtn);
+    setTxt('button[onclick="clearAllStops()"]', t.clearAllBtn);
+    setTxt('.sticky-footer .btn-accent', t.calcBtn);
+    setTxt('#bottomRgpdLine', t.bottomRgpd);
+  }
+
+  setLanguage(localStorage.getItem('kml_lang') || 'fr');
 
   renderStops();
 </script>
