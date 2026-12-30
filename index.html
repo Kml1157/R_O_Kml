@@ -587,6 +587,28 @@ textarea {
         <button type="button" id="btnExportPdf" class="btn-outline" style="width:auto; border-color:#dc2626; color:#dc2626;" onclick="exportPdf()">📄 Export PDF</button>
         <button type="button" id="btnExportExcel" class="btn-outline" style="width:auto;" onclick="exportExcel()">📥 Export Excel</button>
       </div>
+    </div>
+
+    <div class="kpi-bar">
+      <div class="kpi-box">
+        <div class="kpi-val" id="kpiStops">0</div>
+        <div class="kpi-lbl" id="kpiStopsLbl">Arrêts</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-val" id="kpiKm">0 km</div>
+        <div class="kpi-lbl" id="kpiKmLbl">Distance tot.</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-val" id="kpiBascules">0</div>
+        <div class="kpi-lbl" id="kpiBasculesLbl">Bascules Lambda</div>
+      </div>
+    </div>
+
+    <div id="routeOutput"></div>
+    <div class="disclaimer-box result-disclaimer-box" style="margin-top:12px;">
+      <strong class="disclaimer-strong">⚠️ Avertissement :</strong> <span class="disclaimer-body">Les données, horaires (ETA), distances et ordres de passage affichés sont fournis à titre purement consultatif et ont pour but d'aider à la décision. Cet outil peut comporter des erreurs ou approximations : l'entière responsabilité incombe à l'utilisateur, qui doit faire preuve de bon sens et suivre strictement la réglementation routière en vigueur ainsi que les consignes de sécurité obligatoires.</span>
+    </div>
+  </div>
 
   <!-- MODALE SCAN ÉTIQUETTE (PRIORITÉ JAUNE / SÉQUENCE) -->
   <div id="scanModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.88); z-index:1600; padding:12px; overflow:auto;">
@@ -622,7 +644,7 @@ textarea {
       <div class="grid-2" style="margin-top:8px;">
         <div>
           <label>Adresse extraite (modifiable)</label>
-          <input type="text" id="scanAddrPreview" placeholder="Ex: 3 Rue Andre Pezard, 55100 Verdun" />
+          <input type="text" id="scanAddrPreview" placeholder="Ex: 1 Rue Andre Maginot, 57365 Flevy" />
         </div>
         <div>
           <label>Séquence / Tracking détecté</label>
@@ -633,30 +655,6 @@ textarea {
       <textarea id="scanRawText" rows="2" style="margin-top:6px; font-size:0.75rem;" placeholder="Texte OCR brut (contrôle)"></textarea>
       <button type="button" class="btn btn-accent" style="margin-top:10px;" onclick="transferScanToForm()">✅ Valider vers le formulaire</button>
     </div>
-  </div>
-    </div>
-    
-
-    <div class="kpi-bar">
-      <div class="kpi-box">
-        <div class="kpi-val" id="kpiStops">0</div>
-        <div class="kpi-lbl" id="kpiStopsLbl">Arrêts</div>
-      </div>
-      <div class="kpi-box">
-        <div class="kpi-val" id="kpiKm">0 km</div>
-        <div class="kpi-lbl" id="kpiKmLbl">Distance tot.</div>
-      </div>
-      <div class="kpi-box">
-        <div class="kpi-val" id="kpiBascules">0</div>
-        <div class="kpi-lbl" id="kpiBasculesLbl">Bascules Lambda</div>
-      </div>
-    </div>
-
-    <div id="routeOutput"></div>
-    <div class="disclaimer-box result-disclaimer-box" style="margin-top:12px;">
-      <strong class="disclaimer-strong">⚠️ Avertissement :</strong> <span class="disclaimer-body">Les données, horaires (ETA), distances et ordres de passage affichés sont fournis à titre purement consultatif et ont pour but d'aider à la décision. Cet outil peut comporter des erreurs ou approximations : l'entière responsabilité incombe à l'utilisateur, qui doit faire preuve de bon sens et suivre strictement la réglementation routière en vigueur ainsi que les consignes de sécurité obligatoires.</span>
-    </div>
-
   </div>
 
 </div>
