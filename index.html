@@ -7,6 +7,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
       --navy: #0f172a;
@@ -490,6 +491,7 @@ textarea {
       <span id="addStopTitleText">➕ Ajouter un point de livraison</span>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
         <label for="excelUpload" class="btn-outline" style="width:auto; margin:0; cursor:pointer;">📂 Importer Excel</label>
+        <button type="button" class="btn-outline" style="width:auto; margin:0;" onclick="openLabelScanner()">📷 Scanner étiquette</button>
       </div>
       <input type="file" id="excelUpload" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleExcelImport(event)" />
     </div>
@@ -585,7 +587,55 @@ textarea {
         <button type="button" id="btnExportPdf" class="btn-outline" style="width:auto; border-color:#dc2626; color:#dc2626;" onclick="exportPdf()">📄 Export PDF</button>
         <button type="button" id="btnExportExcel" class="btn-outline" style="width:auto;" onclick="exportExcel()">📥 Export Excel</button>
       </div>
+
+  <!-- MODALE SCAN ÉTIQUETTE (PRIORITÉ JAUNE / SÉQUENCE) -->
+  <div id="scanModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.88); z-index:1600; padding:12px; overflow:auto;">
+    <div style="background:#fff; max-width:560px; margin:0 auto; border-radius:14px; padding:14px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <strong>📷 Scan étiquette (caméra arrière + cadrage)</strong>
+        <button type="button" class="btn-danger-sm" onclick="closeLabelScanner()">Fermer</button>
+      </div>
+
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+        <button type="button" id="btnPresetYellow" class="btn-outline" style="width:auto; padding:5px 9px; font-size:0.78rem; border-color:#ca8a04; color:#854d0e; background:#fef9c3;" onclick="applyScanPreset('yellow')">🟡 Preset Jaune (90° + Séquence)</button>
+        <button type="button" class="btn-outline" style="width:auto; padding:5px 9px; font-size:0.78rem;" onclick="applyScanPreset('tnt')">📦 Preset TNT / FedEx</button>
+        <button type="button" class="btn-outline" style="width:auto; padding:5px 9px; font-size:0.78rem;" onclick="rotateScanPhoto(-90)">↺ 90°</button>
+        <button type="button" class="btn-outline" style="width:auto; padding:5px 9px; font-size:0.78rem;" onclick="rotateScanPhoto(90)">↻ 90°</button>
+      </div>
+
+      <div id="cropStage" style="position:relative; width:100%; background:#0f172a; border-radius:10px; overflow:hidden; touch-action:none; min-height:220px;">
+        <video id="scanVideo" autoplay playsinline muted style="width:100%; display:block;"></video>
+        <canvas id="scanPhotoCanvas" style="width:100%; display:none;"></canvas>
+        <div id="cropBox" style="position:absolute; left:8%; top:24%; width:84%; height:52%; border:2.5px solid #eab308; box-shadow:0 0 0 9999px rgba(15,23,42,0.58); border-radius:6px; cursor:move;"></div>
+      </div>
+
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
+        <button type="button" class="btn btn-primary" style="flex:1;" onclick="captureOrCropAndOcr()">🔍 Lire la zone cadrée</button>
+        <label class="btn-outline" style="width:auto; margin:0; cursor:pointer;">
+          🖼️ Photo / Caméra
+          <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="loadScanFile(event)" />
+        </label>
+      </div>
+
+      <div id="scanStatus" style="font-size:0.8rem; font-weight:700; color:var(--blue); margin-top:8px;"></div>
+
+      <div class="grid-2" style="margin-top:8px;">
+        <div>
+          <label>Adresse extraite (modifiable)</label>
+          <input type="text" id="scanAddrPreview" placeholder="Ex: 3 Rue Andre Pezard, 55100 Verdun" />
+        </div>
+        <div>
+          <label>Séquence / Tracking détecté</label>
+          <input type="text" id="scanSeqPreview" placeholder="Ex: 841-1110SQ" />
+        </div>
+      </div>
+
+      <textarea id="scanRawText" rows="2" style="margin-top:6px; font-size:0.75rem;" placeholder="Texte OCR brut (contrôle)"></textarea>
+      <button type="button" class="btn btn-accent" style="margin-top:10px;" onclick="transferScanToForm()">✅ Valider vers le formulaire</button>
     </div>
+  </div>
+    </div>
+    
 
     <div class="kpi-bar">
       <div class="kpi-box">
@@ -3711,7 +3761,312 @@ textarea {
     trackEvent('pdf_export', { rows_count: lastOptimizedRoute.length, filename: fileName });
   }
 
-  
+  // =========================================================================
+  // SCAN ÉTIQUETTE (PRIORITÉ JAUNE / SÉQUENCE FEDEX-TNT)
+  // =========================================================================
+  let scanStream = null;
+  let scanSourceCanvas = null;
+  let scanRotation = 0;
+  let scanWorker = null;
+  let scanForceYellowFilter = true;
+  let scanCrop = { x: 0.08, y: 0.24, w: 0.84, h: 0.52 };
+
+  function syncCropBoxUi() {
+    const box = document.getElementById("cropBox");
+    if (!box) return;
+    box.style.left = `${scanCrop.x * 100}%`;
+    box.style.top = `${scanCrop.y * 100}%`;
+    box.style.width = `${scanCrop.w * 100}%`;
+    box.style.height = `${scanCrop.h * 100}%`;
+  }
+
+  function initCropDrag() {
+    const stage = document.getElementById("cropStage");
+    const box = document.getElementById("cropBox");
+    if (!stage || !box || box.dataset.bound) return;
+    box.dataset.bound = "1";
+    let drag = null;
+    box.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      box.setPointerCapture(e.pointerId);
+      drag = { sx: e.clientX, sy: e.clientY, ox: scanCrop.x, oy: scanCrop.y };
+    });
+    box.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      const r = stage.getBoundingClientRect();
+      scanCrop.x = Math.max(0, Math.min(1 - scanCrop.w, drag.ox + (e.clientX - drag.sx) / r.width));
+      scanCrop.y = Math.max(0, Math.min(1 - scanCrop.h, drag.oy + (e.clientY - drag.sy) / r.height));
+      syncCropBoxUi();
+    });
+    box.addEventListener("pointerup", () => { drag = null; });
+    box.addEventListener("pointercancel", () => { drag = null; });
+  }
+
+  function applyScanPreset(preset) {
+    if (preset === "yellow") {
+      scanForceYellowFilter = true;
+      scanCrop = { x: 0.06, y: 0.18, w: 0.88, h: 0.64 };
+      if (scanSourceCanvas) rotateScanPhoto(90);
+      document.getElementById("scanStatus").textContent = "Preset Jaune actif (filtre canal bleu + séquence).";
+    } else {
+      scanForceYellowFilter = false;
+      scanCrop = { x: 0.06, y: 0.30, w: 0.88, h: 0.42 };
+      document.getElementById("scanStatus").textContent = "Preset TNT / FedEx actif.";
+    }
+    syncCropBoxUi();
+  }
+
+  async function openLabelScanner() {
+    document.getElementById("scanModal").style.display = "block";
+    document.getElementById("scanStatus").textContent = "Ouverture caméra arrière...";
+    initCropDrag();
+    syncCropBoxUi();
+    await startRearCamera();
+  }
+
+  async function startRearCamera() {
+    stopRearCamera();
+    scanSourceCanvas = null;
+    scanRotation = 0;
+    const video = document.getElementById("scanVideo");
+    const canvas = document.getElementById("scanPhotoCanvas");
+    canvas.style.display = "none";
+    video.style.display = "block";
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error("Caméra live indisponible, utilisez « Photo / Caméra ».");
+      }
+      scanStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        audio: false
+      });
+      video.srcObject = scanStream;
+      document.getElementById("scanStatus").textContent = "Cadrez l'étiquette jaune (ou destinataire) puis lisez.";
+    } catch (err) {
+      document.getElementById("scanStatus").textContent = `${err.message || "Accès caméra refusé"} — bouton Photo disponible.`;
+    }
+  }
+
+  function stopRearCamera() {
+    if (scanStream) {
+      scanStream.getTracks().forEach(t => t.stop());
+      scanStream = null;
+    }
+  }
+
+  function closeLabelScanner() {
+    stopRearCamera();
+    scanSourceCanvas = null;
+    document.getElementById("scanModal").style.display = "none";
+  }
+
+  function drawRotatedToCanvas(srcCanvas, deg) {
+    const norm = ((deg % 360) + 360) % 360;
+    const out = document.createElement("canvas");
+    const swap = norm === 90 || norm === 270;
+    out.width = swap ? srcCanvas.height : srcCanvas.width;
+    out.height = swap ? srcCanvas.width : srcCanvas.height;
+    const ctx = out.getContext("2d");
+    ctx.translate(out.width / 2, out.height / 2);
+    ctx.rotate((norm * Math.PI) / 180);
+    ctx.drawImage(srcCanvas, -srcCanvas.width / 2, -srcCanvas.height / 2);
+    return out;
+  }
+
+  function rotateScanPhoto(deltaDeg) {
+    if (!scanSourceCanvas) return;
+    scanRotation = (scanRotation + deltaDeg + 360) % 360;
+    const shown = drawRotatedToCanvas(scanSourceCanvas, scanRotation);
+    const view = document.getElementById("scanPhotoCanvas");
+    view.width = shown.width;
+    view.height = shown.height;
+    view.getContext("2d").drawImage(shown, 0, 0);
+  }
+
+  function loadScanFile(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    stopRearCamera();
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 1800;
+      const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+      const base = document.createElement("canvas");
+      base.width = Math.round(img.naturalWidth * scale);
+      base.height = Math.round(img.naturalHeight * scale);
+      base.getContext("2d").drawImage(img, 0, 0, base.width, base.height);
+      scanSourceCanvas = base;
+      scanRotation = 0;
+
+      const view = document.getElementById("scanPhotoCanvas");
+      document.getElementById("scanVideo").style.display = "none";
+      view.style.display = "block";
+      view.width = base.width;
+      view.height = base.height;
+      view.getContext("2d").drawImage(base, 0, 0);
+      document.getElementById("scanStatus").textContent = "Image chargée. Utilisez ↻ 90° si étiquette jaune verticale.";
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+    event.target.value = "";
+  }
+
+  async function getScanWorker() {
+    if (!window.Tesseract) throw new Error("Tesseract.js non chargé.");
+    if (!scanWorker) {
+      scanWorker = await Tesseract.createWorker("fra", 1, {
+        logger: (m) => {
+          if (m.status === "recognizing text") {
+            document.getElementById("scanStatus").textContent = `OCR local : ${Math.round((m.progress || 0) * 100)}%`;
+          }
+        }
+      });
+      await scanWorker.setParameters({ preserve_interword_spaces: "1" });
+    }
+    return scanWorker;
+  }
+
+  function applyYellowAwareFilter(ctx, sw, sh) {
+    const imgData = ctx.getImageData(0, 0, sw, sh);
+    const d = imgData.data;
+
+    let yellowHits = 0;
+    const step = Math.max(1, Math.floor(d.length / 4 / 300));
+    for (let i = 0; i < d.length; i += 4 * step) {
+      if (d[i] > 160 && d[i + 1] > 145 && d[i + 2] < 125) yellowHits++;
+    }
+    const isYellow = scanForceYellowFilter || yellowHits > 70;
+    const contrast = isYellow ? 1.65 : 1.25;
+    const intercept = 128 * (1 - contrast);
+
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      // Sur fond jaune, le canal bleu isole l'encre noire beaucoup mieux que la luminance
+      const lum = isYellow
+        ? (255 - (r * 0.40 + g * 0.45 - b * 0.85))
+        : (0.299 * r + 0.587 * g + 0.114 * b);
+      const v = Math.max(0, Math.min(255, lum * contrast + intercept));
+      d[i] = d[i + 1] = d[i + 2] = v;
+    }
+    ctx.putImageData(imgData, 0, 0);
+  }
+
+  function parsePriorityLabel(raw) {
+    const lines = String(raw || "")
+      .split(/\r?\n/)
+      .map(l => l
+        .replace(/[|«»]/g, " ")
+        .replace(/\b(?:TO|Adresse de Livraison|Delivery Address|Receiver|Destinataire|Tel|Tél|FR|SPA:\d+|LIR:\s*\d+)\b[:\s-]*/gi, " ")
+        .replace(/\s{2,}/g, " ")
+        .trim())
+      .filter(l => l.length >= 2 && !/^\*{2,}/.test(l));
+
+    const joined = lines.join("\n");
+
+    // Séquence prioritaire type étiquette jaune (ex: 841-1110SQ) ou tracking
+    const seqMatch = joined.match(/\b\d{3}\s*[-–]\s*\d{3,5}\s*[A-Z]{1,3}\b/i);
+    const trkMatch = joined.match(/\b(?:TRK#?\s*|Con\s*No\.?\s*)?(\d{4}\s?\d{4}\s?\d{4}|\d{10,20})\b/i);
+    const seqOrTrk = seqMatch
+      ? seqMatch[0].replace(/\s+/g, "").toUpperCase()
+      : (trkMatch ? trkMatch[1].replace(/\s+/g, "") : "");
+
+    let cp = "", city = "", cpIdx = -1;
+    for (let i = 0; i < lines.length; i++) {
+      const m1 = lines[i].match(/\b(\d{5})\s*[-–]?\s*([A-Za-zÀ-ÿ' -]{2,})/);
+      const mDeptCp = lines[i].match(/^([A-Za-zÀ-ÿ' -]{2,}?)\s+(?:\d{2}|2A|2B)\s+(\d{5})\b/);
+      const m2 = lines[i].match(/([A-Za-zÀ-ÿ' -]{2,})\s+(\d{5})\b/);
+      if (m1) { cp = m1[1]; city = m1[2].trim(); cpIdx = i; break; }
+      if (mDeptCp) { city = mDeptCp[1].trim(); cp = mDeptCp[2]; cpIdx = i; break; }
+      if (m2) { city = m2[1].trim(); cp = m2[2]; cpIdx = i; break; }
+    }
+    if (!cp) {
+      const soloIdx = lines.findIndex(l => /^\d{5}$/.test(l));
+      if (soloIdx >= 0) {
+        cp = lines[soloIdx];
+        cpIdx = soloIdx;
+        const cityLine = lines.find(l => /\b[A-ZÀ-Ÿ]{3,}(?:\s+[A-ZÀ-Ÿ]{2,})*\s+FR\b/.test(l));
+        if (cityLine) city = cityLine.replace(/\bFR\b/i, "").trim();
+      }
+    }
+
+    let street = "", recipientBlock = "";
+    if (cpIdx > 0) {
+      const cands = lines.slice(0, cpIdx).filter(l => !/^\d{5,8}$/.test(l) && !/\d{3}-\d{3,5}[A-Z]{0,3}/i.test(l));
+      street = cands.find(l => /\b(?:\d+\s*)?(?:rue|av\.?|avenue|bd|boulevard|chem\.?|chemin|imp\.?|impasse|pl\.?|place|rte|route|all[ée]e|za|zi|zac|bp)\b/i.test(l))
+        || cands[cands.length - 1]
+        || "";
+      recipientBlock = cands.filter(l => l !== street).join(" ");
+    }
+
+    const address = [street, [cp, city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+    const type = typeof detectRecipientType === "function"
+      ? detectRecipientType(recipientBlock, street, `${cp} ${city}`, joined)
+      : "Particulier";
+    const commit = /avant\s*13h|12[:h]00/i.test(joined) ? "12:00" : "18:00";
+    return { address, seqOrTrk, type, commit };
+  }
+
+  async function captureOrCropAndOcr() {
+    const video = document.getElementById("scanVideo");
+    const view = document.getElementById("scanPhotoCanvas");
+
+    if (!scanSourceCanvas && scanStream && video.videoWidth) {
+      const snap = document.createElement("canvas");
+      snap.width = video.videoWidth;
+      snap.height = video.videoHeight;
+      snap.getContext("2d").drawImage(video, 0, 0);
+      scanSourceCanvas = snap;
+      stopRearCamera();
+      video.style.display = "none";
+      view.style.display = "block";
+      view.width = snap.width;
+      view.height = snap.height;
+      view.getContext("2d").drawImage(snap, 0, 0);
+    }
+    if (!scanSourceCanvas) return;
+
+    const rotated = drawRotatedToCanvas(scanSourceCanvas, scanRotation);
+    const sx = Math.max(0, Math.round(scanCrop.x * rotated.width));
+    const sy = Math.max(0, Math.round(scanCrop.y * rotated.height));
+    const sw = Math.max(1, Math.round(scanCrop.w * rotated.width));
+    const sh = Math.max(1, Math.round(scanCrop.h * rotated.height));
+
+    const cropCanvas = document.createElement("canvas");
+    cropCanvas.width = sw;
+    cropCanvas.height = sh;
+    const ctx = cropCanvas.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(rotated, sx, sy, sw, sh, 0, 0, sw, sh);
+    applyYellowAwareFilter(ctx, sw, sh);
+
+    try {
+      const worker = await getScanWorker();
+      const { data } = await worker.recognize(cropCanvas);
+      const raw = (data && data.text ? data.text : "").trim();
+      document.getElementById("scanRawText").value = raw;
+
+      const parsed = parsePriorityLabel(raw);
+      document.getElementById("scanAddrPreview").value = parsed.address;
+      document.getElementById("scanSeqPreview").value = parsed.seqOrTrk;
+      if (typeof setType === "function") setType(parsed.type);
+      if (typeof setCommit === "function") setCommit(parsed.commit);
+
+      document.getElementById("scanStatus").textContent = parsed.address || parsed.seqOrTrk
+        ? "Extraction prête — vérifiez puis validez."
+        : "Lecture partielle : tournez à 90° ou ajustez le cadre.";
+      if (typeof touchActivityTimestamp === "function") touchActivityTimestamp();
+    } catch (err) {
+      document.getElementById("scanStatus").textContent = `Erreur OCR : ${err.message}`;
+    }
+  }
+
+  function transferScanToForm() {
+    const addr = document.getElementById("scanAddrPreview").value.trim();
+    const seq = document.getElementById("scanSeqPreview").value.trim();
+    if (addr) document.getElementById("inAddr").value = addr;
+    if (seq) document.getElementById("inTracking").value = seq;
+    closeLabelScanner();
+  }
 
   function setLanguage(lang) {
     const code = I18N[lang] ? lang : 'fr';
